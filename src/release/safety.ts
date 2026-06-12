@@ -13,7 +13,7 @@
  * pulling in the full command stack.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 
 /** Outcome of a safety validation. */
 export interface SafetyCheck {
@@ -175,6 +175,84 @@ export interface TagExistence {
  */
 export function checkTagExists(repoRoot: string, tag: string): TagExistence {
   return { local: localTagExists(repoRoot, tag) };
+}
+
+/** Result of checking whether a tag exists on a remote. */
+export interface RemoteTagExistence {
+  exists: boolean;
+  /**
+   * The remote name checked, typically `origin`. Undefined when no
+   * remote could be resolved.
+   */
+  remote?: string;
+  /** The raw output from `git ls-remote`, useful for diagnostic display. */
+  rawOutput?: string;
+}
+
+/**
+ * Check whether a tag exists on the default remote (`origin`).
+ *
+ * Uses `git ls-remote --tags origin <ref>`, which is a read-only
+ * network operation. Returns `{ exists: false, remote: undefined }`
+ * when no remote is configured, when network is unavailable, or when
+ * `git ls-remote` fails for any reason (auth, DNS, timeout).
+ *
+ * The function intentionally does NOT throw: remote checks are
+ * best-effort and should never block local tag creation. Callers
+ * that need strict remote checks should call this function and
+ * decide how to handle the result.
+ *
+ * Performance note: `git ls-remote` is a single network round-trip
+ * that fetches only the reference data for the requested tag, not
+ * the full tag list. It is safe to call in hot paths.
+ */
+export function checkRemoteTagExists(
+  repoRoot: string,
+  tag: string,
+  remote = "origin",
+): RemoteTagExistence {
+  // Validate the ref before network call.
+  if (!validateShortRef(tag).ok) {
+    return { exists: false };
+  }
+
+  try {
+    const result = spawnSync("git", ["ls-remote", "--tags", remote, tag], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      timeout: 10_000,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+
+    if (result.error || result.status !== 0) {
+      return { exists: false };
+    }
+
+    const stdout = result.stdout?.trim() ?? "";
+    if (stdout.length === 0) {
+      return { exists: false, remote };
+    }
+
+    // `git ls-remote --tags origin <tag>` outputs lines like:
+    //   <sha>	refs/tags/<tag>
+    // Any output means the tag exists. Parse for display.
+    const lines = stdout.split("\n").filter((l) => l.length > 0);
+    const tagRefPattern = new RegExp(`refs/tags/${escapeRegex(tag)}$`, "u");
+    const matching = lines.some((line) => tagRefPattern.test(line));
+
+    return {
+      exists: matching,
+      remote,
+      rawOutput: lines.length <= 3 ? stdout : `${lines.length} ref(s) found`,
+    };
+  } catch {
+    return { exists: false };
+  }
+}
+
+/** Escape special regex characters in a string. */
+function escapeRegex(value: string): string {
+  return value.replaceAll(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
 
 // ---------------------------------------------------------------------------

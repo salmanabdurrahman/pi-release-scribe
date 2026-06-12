@@ -14,6 +14,7 @@ import { registerConfigCommand } from "./commands/config.ts";
 import type { RsCommandContext } from "./commands/context.ts";
 import { registerDraftCommand } from "./commands/draft.ts";
 import { registerStatusCommand } from "./commands/status.ts";
+import { registerTagCommand } from "./commands/tag.ts";
 import { markQueuedRequestDelivered, setLatestDraft } from "./store/draftStore.ts";
 import { registerReleaseScribeTools } from "./tools/register.ts";
 import { registerPanelCommand } from "./ui/releasePanel.ts";
@@ -56,6 +57,9 @@ export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<
 
   // Fase 9.3 — changelog command
   registerChangelogCommand(pi);
+
+  // Fase 10 — tag command
+  registerTagCommand(pi);
 
   // Fase 7.3 — panel command
   registerPanelCommand(pi);
