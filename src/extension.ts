@@ -9,6 +9,7 @@
  * Lifecycle hooks and additional commands are added in later fases.
  */
 
+import { registerChangelogCommand } from "./commands/changelog.ts";
 import { registerConfigCommand } from "./commands/config.ts";
 import type { RsCommandContext } from "./commands/context.ts";
 import { registerDraftCommand } from "./commands/draft.ts";
@@ -52,6 +53,9 @@ export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<
 
   // Fase 7.1 — draft command
   registerDraftCommand(pi);
+
+  // Fase 9.3 — changelog command
+  registerChangelogCommand(pi);
 
   // Fase 7.3 — panel command
   registerPanelCommand(pi);
