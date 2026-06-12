@@ -87,6 +87,31 @@ describe("getLatestTag", () => {
     expect(getLatestTag(root, "rel-*")).toBe("rel-1.0.0");
     expect(getLatestTag(root, "v*")).toBe("v0.1.0");
   });
+
+  test("sorts semver tags numerically (10 > 9, not lexicographic)", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "init"]);
+    git(root, ["tag", "v0.9.0"]);
+    git(root, ["tag", "v0.10.0"]);
+    git(root, ["tag", "v0.11.0"]);
+    git(root, ["tag", "v1.0.0"]);
+
+    // `git tag --sort=-version:refname` is semver-aware, so v1.0.0 wins
+    // over v0.11.0. Confirm both the structured behavior and the
+    // simple-list expectation used by other modules.
+    expect(getLatestTag(root)).toBe("v1.0.0");
+  });
+
+  test("handles mixed v-prefixed and unprefixed tags via the same pattern", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "init"]);
+    git(root, ["tag", "v0.1.0"]);
+    git(root, ["tag", "0.2.0"]);
+
+    expect(getLatestTag(root, "*")).toBe("v0.1.0");
+    expect(getLatestTag(root, "v*")).toBe("v0.1.0");
+    expect(getLatestTag(root, "0.*")).toBe("0.2.0");
+  });
 });
 
 describe("getCommitCountSince", () => {

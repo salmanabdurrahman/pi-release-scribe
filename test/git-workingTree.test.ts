@@ -6,7 +6,12 @@ import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getWorkingTreeStatus, isWorkingTreeClean } from "../src/git/workingTree";
+import {
+  getShallowCloneStatus,
+  getWorkingTreeStatus,
+  isShallowClone,
+  isWorkingTreeClean,
+} from "../src/git/workingTree";
 
 function git(
   cwd: string,
@@ -108,5 +113,51 @@ describe("getWorkingTreeStatus", () => {
     const status = getWorkingTreeStatus(root, 1);
     expect(status.state).toBe("dirty");
     expect(status.entries).toHaveLength(1);
+  });
+});
+
+describe("shallow clone detection", () => {
+  test("returns shallow=false for a normal full clone", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "init"]);
+
+    const status = getShallowCloneStatus(root);
+    expect(status.shallow).toBe(false);
+    expect(status.unknown).toBe(false);
+    expect(status.hint).toBeUndefined();
+  });
+
+  test("returns shallow=true with actionable hint when repo is shallow", async () => {
+    // Create a "remote" with real history, then shallow-clone it locally.
+    // `git clone --depth N` ignores the depth flag for local paths on some
+    // git versions, so we use a `file://` URL to force a real shallow clone.
+    const source = join(root, "source");
+    const { mkdir } = await import("node:fs/promises");
+    await mkdir(source, { recursive: true });
+    initRepo(source, "main");
+    git(source, ["commit", "--allow-empty", "-m", "init"]);
+    git(source, ["commit", "--allow-empty", "-m", "feat: hello"]);
+
+    const clone = join(root, "clone");
+    const cloneResult = git(root, ["clone", "--depth", "1", `file://${source}`, clone]);
+    expect(cloneResult.status).toBe(0);
+
+    const status = getShallowCloneStatus(clone);
+    expect(status.shallow).toBe(true);
+    expect(status.hint).toContain("shallow clone");
+    expect(status.hint).toContain("fetch-depth: 0");
+  });
+
+  test("isShallowClone convenience helper agrees with the structured result", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "init"]);
+    expect(isShallowClone(root)).toBe(false);
+  });
+
+  test("returns unknown=true for non-git directory", async () => {
+    const status = getShallowCloneStatus(root);
+    expect(status.shallow).toBe(false);
+    expect(status.unknown).toBe(true);
+    expect(status.hint).toBeUndefined();
   });
 });

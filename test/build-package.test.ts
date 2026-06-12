@@ -39,6 +39,8 @@ test("build script creates dist with runtime entrypoints only", async () => {
     expect(await exists(join(distRoot, "src", "git", "repo.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "git", "tags.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "git", "workingTree.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "git", "commits.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "git", "diff.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "config", "schema.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "config", "load.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "util", "ghAuth.ts"))).toBe(true);
