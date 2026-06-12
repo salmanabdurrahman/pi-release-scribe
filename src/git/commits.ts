@@ -22,6 +22,13 @@
  * cannot be misinterpreted by a shell. The presence of these bytes in a
  * subject/body indicates parser corruption and triggers a `parseError` on
  * the result so the caller can degrade gracefully.
+ *
+ * The shape is intentionally narrower than the PRD §13 `ReleaseCommit`
+ * (defined in `src/release/model.ts`): `GitCommit` is the raw `git log`
+ * output, while the PRD-aligned `ReleaseCommit` is the enriched,
+ * classification-ready version that flows from the classifier into the
+ * renderer. Use {@link toReleaseCommit} to lift a `GitCommit` into the
+ * PRD shape.
  */
 
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, truncateText } from "../util/truncate.ts";
@@ -53,7 +60,7 @@ export const DEFAULT_MAX_COMMITS = 500;
 const GIT_LOG_TIMEOUT_MS = 30_000;
 
 /** One parsed commit from a `git log` range. */
-export interface ReleaseCommit {
+export interface GitCommit {
   sha: string;
   shortSha: string;
   subject: string;
@@ -83,7 +90,7 @@ export interface CollectCommitsOptions {
 
 /** Result of a {@link collectCommits} call. */
 export interface CollectCommitsResult {
-  commits: ReleaseCommit[];
+  commits: GitCommit[];
   /** True when the input range was truncated by `maxCommits`. */
   truncated: boolean;
   /** True when the body of at least one commit was truncated. */
@@ -172,7 +179,7 @@ export function parseCommitLog(
 ): CollectCommitsResult {
   const maxCommits = options.maxCommits;
   const maxBodyChars = options.maxBodyChars;
-  const commits: ReleaseCommit[] = [];
+  const commits: GitCommit[] = [];
   let bodyTruncated = false;
 
   // Trim a leading record separator so the first record does not produce
@@ -209,7 +216,7 @@ export function parseCommitLog(
 }
 
 interface ParseRecordResult {
-  commit: ReleaseCommit;
+  commit: GitCommit;
   parseError?: string;
   bodyWasTruncated: boolean;
 }
@@ -338,7 +345,7 @@ export function detectSquashCommit(subject: string, body: string): boolean {
   return false;
 }
 
-function emptyCommit(): ReleaseCommit {
+function emptyCommit(): GitCommit {
   return {
     sha: "",
     shortSha: "",
