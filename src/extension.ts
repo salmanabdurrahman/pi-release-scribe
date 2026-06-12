@@ -5,6 +5,7 @@
  * additional commands are added in later fases.
  */
 
+import { registerConfigCommand } from "./commands/config.ts";
 import type { RsCommandContext } from "./commands/context.ts";
 import { registerStatusCommand } from "./commands/status.ts";
 
@@ -28,4 +29,5 @@ interface ExtensionAPI {
 /** Register Pi extension commands, tools, and lifecycle hooks. */
 export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<void> {
   registerStatusCommand(pi);
+  registerConfigCommand(pi);
 }

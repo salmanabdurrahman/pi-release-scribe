@@ -71,7 +71,7 @@ describe("/release-scribe-status handler", () => {
     await rm(cwd, { recursive: true, force: true });
   });
 
-  test("reports ready state with gitRoot inside a git repo", async () => {
+  test("reports ready state with tag inside a git repo", async () => {
     const { commands, notices, statuses } = makePiHarness();
     const cwd = (await Bun.$`mktemp -d`.text()).trim();
 
@@ -79,6 +79,10 @@ describe("/release-scribe-status handler", () => {
     expect(init.status).toBe(0);
     spawnSync("git", ["config", "user.email", "test@example.com"], { cwd });
     spawnSync("git", ["config", "user.name", "Release Scribe Test"], { cwd });
+    const commit = spawnSync("git", ["commit", "--allow-empty", "-m", "init"], { cwd });
+    expect(commit.status).toBe(0);
+    const tag = spawnSync("git", ["tag", "v0.1.0"], { cwd });
+    expect(tag.status).toBe(0);
 
     const handler = commands.get("release-scribe-status")?.handler;
     if (!handler) throw new Error("status command not registered");
@@ -98,7 +102,12 @@ describe("/release-scribe-status handler", () => {
 
     const message = notices[0]?.message ?? "";
     expect(message).toContain("release-scribe: ready");
-    expect(message).toMatch(/gitRoot: \/.+/u);
+    expect(message).toMatch(/repoRoot: \/.+/u);
+    expect(message).toContain("branch: main");
+    expect(message).toContain("latestTag: v0.1.0");
+    expect(message).toContain("commitCount: 0");
+    expect(message).toContain("workingTree: clean");
+    expect(message).toContain("configEnabled: true");
     expect(message).toContain("hasUI: false");
     expect(statuses).toEqual([{ key: "release-scribe", value: "release-scribe: ready" }]);
 

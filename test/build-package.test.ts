@@ -34,8 +34,15 @@ test("build script creates dist with runtime entrypoints only", async () => {
     expect(await exists(join(distRoot, "index.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "extension.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "commands", "status.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "commands", "config.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "commands", "context.ts"))).toBe(true);
     expect(await exists(join(distRoot, "src", "git", "repo.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "git", "tags.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "git", "workingTree.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "config", "schema.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "config", "load.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "util", "ghAuth.ts"))).toBe(true);
+    expect(await exists(join(distRoot, "src", "ui", "statusWidget.ts"))).toBe(true);
     expect(await exists(join(distRoot, "stale.ts"))).toBe(false);
     expect(await exists(join(distRoot, "src", "fixtures", "sample.ts"))).toBe(false);
     expect(await exists(join(distRoot, "scripts", "build-package.ts"))).toBe(false);
