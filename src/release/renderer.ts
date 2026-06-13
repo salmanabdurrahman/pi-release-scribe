@@ -35,7 +35,13 @@
  */
 
 import type { RsConfig } from "../config/schema.ts";
-import type { ClassifiedChange, ReleaseDraft, ReleaseDraftItem } from "./model.ts";
+import type {
+  ClassifiedChange,
+  ReleaseDraft,
+  ReleaseDraftItem,
+  ReleaseDraftSection,
+} from "./model.ts";
+import { buildPackageChangelogSections, type PackageReleaseGroup } from "./monorepo.ts";
 import {
   getTemplate,
   type LinkStrategy,
@@ -69,6 +75,8 @@ export interface RenderOptions {
   config: RsConfig;
   /** Base remote URL for link generation (e.g. `https://github.com/owner/repo`). */
   remoteBaseUrl?: string;
+  /** Optional monorepo package groups appended as package-scoped changelog sections. */
+  packageGroups?: readonly PackageReleaseGroup[];
 }
 
 /**
@@ -144,7 +152,10 @@ export function renderDraft(
   // Build structured sections in template order. We keep the structured
   // shape (`ReleaseDraftSection[]`) authoritative; markdown is derived
   // from it so the two surfaces can never drift.
-  const sections = buildStructuredSections(grouped, template);
+  const sections = appendPackageSections(
+    buildStructuredSections(grouped, template),
+    options.packageGroups,
+  );
 
   const draft: ReleaseDraft = {
     version: options.version,
@@ -209,6 +220,14 @@ function buildStructuredSections(
     });
   }
   return sections;
+}
+
+function appendPackageSections(
+  sections: ReleaseDraftSection[],
+  packageGroups: readonly PackageReleaseGroup[] | undefined,
+): ReleaseDraftSection[] {
+  if (!packageGroups || packageGroups.length === 0) return sections;
+  return [...sections, ...buildPackageChangelogSections(packageGroups)];
 }
 
 /** Convert a single change into a `ReleaseDraftItem`. */

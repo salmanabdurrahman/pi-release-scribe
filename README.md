@@ -58,6 +58,11 @@ This repository is responsible for:
 | Changelog update            | Dry-run preview, Keep a Changelog detection, safe insert          |
 | Annotated tag creation      | Semver validation, existence check, dirty-block, optional push    |
 | GitHub Release              | Draft-first via `gh` CLI or `GITHUB_TOKEN`, published with flag   |
+| Monorepo release notes      | Workspace detection, package grouping, per-package versions       |
+| PR enrichment               | Optional GitHub PR metadata lookup when token is available        |
+| Local templates             | Repo-local templates under `.pi/release-scribe/templates/`        |
+| Asset upload safety         | Explicit asset allowlist and confirmation-ready upload planning   |
+| Release quality score       | Warnings for missing migrations, dirty/shallow repos, low confidence |
 | CI/CD support               | Headless script, GitHub Actions docs, `--yes` for CI approval     |
 | Tool output bounding        | All tools use bounded text results (50 KB default)                |
 
@@ -246,6 +251,24 @@ Key options:
 | `github.draftByDefault`                             | Create drafts instead of published releases    |
 | `safety.requireConfirmBeforeFileWrite` / `Tag/Push` | Require explicit approval for mutations        |
 | `output.maxCommits` / `maxCommitBodyChars`          | Bound commit collection and body text          |
+
+## Post-MVP hardening
+
+Monorepo helpers detect npm/pnpm/yarn/bun workspace metadata, group scoped commits per package, suggest package-specific versions, and build package-scoped changelog sections.
+
+Optional GitHub enrichment can fetch PR title/body/labels/contributors when `GITHUB_TOKEN` or `GH_TOKEN` is available. Network remains opt-in through callers.
+
+Repo-local templates live under:
+
+```text
+.pi/release-scribe/templates/<name>.md
+```
+
+Allowed template variables: `{{version}}`, `{{title}}`, `{{summary}}`, `{{compareUrl}}`, `{{markdown}}`, `{{contributors}}`, `{{generatedAt}}`.
+
+Asset upload helpers require an explicit filename allowlist such as `*.tgz` before upload planning marks files allowed.
+
+Release quality scoring reports actionable warnings for breaking changes without migration notes, low-confidence classification, unclassified commits, missing tags, dirty tree, and shallow clone.
 
 ## CI/CD
 
