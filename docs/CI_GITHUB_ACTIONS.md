@@ -117,7 +117,7 @@ permissions:
   contents: write
 ```
 
-For publish-only workflows where draft creation is not needed:
+For draft or published release creation, keep `contents: write`. Use `contents: read` only for draft-files-only workflows that pass `--no-github` and do not create or update GitHub Releases:
 
 ```yaml
 permissions:

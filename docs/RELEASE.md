@@ -12,6 +12,8 @@ Before creating a release tag, the maintainer must:
 4. Confirm safety claims match actual default behavior.
 5. Run all local quality gates (see checklist below).
 6. Verify npm pack dry-run output contains only intended files.
+7. Confirm dependency audit in this document matches current `package.json`.
+8. Ensure CI workflow (`ci.yml`) and publish workflow (`publish.yml`) are up to date.
 
 ## Release checklist
 
@@ -76,6 +78,38 @@ This package follows semver for its own releases:
 - **Minor** — New features, new commands/tools, config additions that are backward-compatible.
 - **Major** — Breaking changes to the extension API, command/tool interface, config schema, or behavior defaults.
 
+## Dependency audit
+
+Current dependency metadata for `pi-release-scribe@0.1.0`:
+
+| Category     | Packages                                              |
+| ------------ | ----------------------------------------------------- |
+| Runtime deps | (none — MVP has zero runtime dependencies per PRD §7) |
+| Dev deps     | `@biomejs/biome`, `@types/bun`                        |
+| Peer deps    | `@earendil-works/pi-coding-agent`, `typebox`          |
+
+### Audit rules
+
+- **Runtime dependencies must be empty for MVP.** No heavy wrappers for Git/GitHub — all subprocess calls use fixed argv arrays through `src/util/exec.ts`.
+- **Pi packages must be peer dependencies.** `@earendil-works/pi-coding-agent` and `typebox` are provided by the Pi runtime at load time.
+- **Dev-only dependencies must not appear in runtime deps.** `@biomejs/biome` and `@types/bun` are build/lint/test only.
+- The `prepublish:audit` script (`scripts/audit-npm-package.ts`) enforces these rules at publish time and fails if any violation is detected.
+
+### Run audit locally
+
+```bash
+bun run prepublish:audit
+```
+
+The script:
+
+1. Builds `dist/`.
+2. Validates dependency metadata (runtime empty, peer deps present, dev deps not in runtime).
+3. Runs `npm pack --dry-run --ignore-scripts --json`.
+4. Rejects forbidden files (`.pi/`, `references/`, `scripts/`, `test/`, `tasks/`, `node_modules/`, excluded `docs/`, `.env*`, DB files, logs, tarballs).
+5. Verifies required files (`dist/index.ts`, `README.md`, `LICENSE`, `package.json`, public docs).
+6. Validates `module` and `pi.extensions` fields.
+
 ## npm package contents
 
 The published package includes:
@@ -101,6 +135,54 @@ Excluded from the package:
 - `.env*`, `*.pem`, `*.key`, `*.cert` — Secrets
 - `bun.lock` — Package manager lockfile
 - `tsconfig.json`, `biome.json` — Build/lint configuration
+
+## CI workflows
+
+The repository includes two GitHub Actions workflows:
+
+### CI workflow (`.github/workflows/ci.yml`)
+
+Triggers on:
+
+- Pull requests to any branch
+- Pushes to `main`
+
+Steps:
+
+1. Checkout with `fetch-depth: 0` (needed for tag detection).
+2. Setup Bun.
+3. `bun install --frozen-lockfile`.
+4. `bun run typecheck`.
+5. `bun run lint`.
+6. `bun test ./test`.
+7. `bun run build`.
+8. `bun run smoke:release-flow`.
+9. `npm pack --dry-run --ignore-scripts`.
+10. Upload dist artifact.
+
+A Node 22 variant also runs to verify Pi runtime compatibility.
+
+### Publish workflow (`.github/workflows/publish.yml`)
+
+Triggers only on:
+
+- Tags matching `v*`
+
+Steps before publish:
+
+1. Checkout with `fetch-depth: 0`.
+2. Setup Node 22.14 with npm registry URL (cache disabled for security).
+3. Setup Bun.
+4. Install latest npm CLI.
+5. `bun install --frozen-lockfile`.
+6. `bun run check` (typecheck + lint + test).
+7. `bun run build`.
+8. `bun run smoke:release-flow`.
+9. `bun run prepublish:audit`.
+10. `npm pack --dry-run --ignore-scripts`.
+11. `npm publish --provenance` (npm trusted publishing / OIDC).
+
+The package uses npm trusted publishing (OIDC) with `id-token: write` permission, avoiding long-lived npm tokens.
 
 ## Sources
 
