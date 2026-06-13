@@ -17,7 +17,12 @@ import { registerDraftCommand } from "./commands/draft.ts";
 import { registerPublishCommand } from "./commands/publish.ts";
 import { registerStatusCommand } from "./commands/status.ts";
 import { registerTagCommand } from "./commands/tag.ts";
-import { markQueuedRequestDelivered, setLatestDraft } from "./store/draftStore.ts";
+import {
+  getLatestQueuedRequest,
+  markQueuedRequestDelivered,
+  setLatestDraft,
+  writeLocalDraftFiles,
+} from "./store/draftStore.ts";
 import { registerReleaseScribeTools } from "./tools/register.ts";
 import { registerPanelCommand } from "./ui/releasePanel.ts";
 import { extractMarkerJson } from "./util/json.ts";
@@ -95,19 +100,34 @@ export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<
       const structured = markerResult?.value;
       const parseWarning = markerResult !== undefined && markerResult.value === undefined;
 
+      const queued = getLatestQueuedRequest();
+      const markdown = stripMarkerBlock(text);
+
       // Build a StoredDraft from the response.
       const stored = {
-        version: typeof structured?.version === "string" ? structured.version : "",
-        targetRef: "HEAD",
-        markdown: stripMarkerBlock(text),
+        version:
+          typeof structured?.version === "string" ? structured.version : (queued?.version ?? ""),
+        previousTag: queued?.previousTag,
+        targetRef: queued?.targetRef ?? "HEAD",
+        markdown,
         storedAt: new Date().toISOString(),
-        audience: typeof structured?.audience === "string" ? structured.audience : "",
-        format: typeof structured?.format === "string" ? structured.format : "",
+        generatedAt:
+          typeof structured?.generatedAt === "string" ? structured.generatedAt : undefined,
+        audience:
+          typeof structured?.audience === "string" ? structured.audience : (queued?.audience ?? ""),
+        format: typeof structured?.format === "string" ? structured.format : (queued?.format ?? ""),
         structured: structured ?? undefined,
         parseWarning,
       };
 
       setLatestDraft(stored);
+      if (queued?.repoRoot) {
+        await writeLocalDraftFiles({
+          repoRoot: queued.repoRoot,
+          markdown,
+          structured: structured ?? undefined,
+        });
+      }
       markQueuedRequestDelivered();
     });
   }

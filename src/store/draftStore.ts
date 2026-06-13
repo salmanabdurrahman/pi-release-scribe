@@ -55,6 +55,8 @@ let lastStoredVersion: string | undefined;
 
 /** Track queued prompt metadata for busy-agent handling. */
 export interface QueuedDraftRequest {
+  /** Repo root used to persist local draft files. */
+  repoRoot?: string;
   /** Version tag used for the draft. */
   version: string;
   /** Previous tag used for the range, when available. */

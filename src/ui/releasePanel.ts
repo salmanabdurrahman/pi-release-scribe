@@ -24,6 +24,7 @@ import type { RsCommandContext } from "../commands/context.ts";
 import {
   getLatestDraft,
   getLatestQueuedRequest,
+  readLocalDraftJson,
   readLocalDraftMarkdown,
 } from "../store/draftStore.ts";
 import { extractMarkerJson } from "../util/json.ts";
@@ -56,16 +57,19 @@ export function registerPanelCommand(pi: PanelCommandHost): void {
         if (identity) {
           const markdown = await readLocalDraftMarkdown(identity);
           if (markdown) {
-            // Parse structured JSON from the markdown markers.
-            const markerResult = extractMarkerJson(markdown);
+            const structuredFromFile = await readLocalDraftJson(identity);
+            // Backward compat: older files may still contain marker JSON in markdown.
+            const markerResult = structuredFromFile ? undefined : extractMarkerJson(markdown);
+            const structured =
+              structuredFromFile ?? (markerResult?.value as Record<string, unknown> | undefined);
             draft = {
-              version: "",
+              version: typeof structured?.version === "string" ? structured.version : "",
               targetRef: "",
               markdown,
               storedAt: new Date().toISOString(),
-              audience: "",
-              format: "",
-              structured: (markerResult?.value as Record<string, unknown>) ?? undefined,
+              audience: typeof structured?.audience === "string" ? structured.audience : "",
+              format: typeof structured?.format === "string" ? structured.format : "",
+              structured,
               parseWarning: markerResult !== undefined && markerResult.value === undefined,
             };
           }

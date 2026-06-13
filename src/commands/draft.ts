@@ -260,6 +260,7 @@ export function registerDraftCommand(pi: DraftCommandHost): void {
       // Here we store only the request metadata so the panel can show
       // "Draft queued" state before the assistant responds.
       setLatestQueuedRequest({
+        repoRoot: identity.repoRoot,
         version: versionSuggestion.tag,
         previousTag: range.previousTag ?? range.from,
         targetRef: range.to,
