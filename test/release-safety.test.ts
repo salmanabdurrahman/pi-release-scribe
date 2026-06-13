@@ -47,6 +47,9 @@ describe("validateGitRef", () => {
     expect(validateGitRef("feature/foo-bar")).toEqual({ ok: true });
     expect(validateGitRef("v1.2.3")).toEqual({ ok: true });
     expect(validateGitRef("release/2024-q1")).toEqual({ ok: true });
+    expect(validateGitRef("HEAD~1")).toEqual({ ok: true });
+    expect(validateGitRef("HEAD^")).toEqual({ ok: true });
+    expect(validateGitRef("release/v1.2.3")).toEqual({ ok: true });
   });
 
   test("rejects empty / overly long / path-traversal refs", () => {

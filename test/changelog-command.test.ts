@@ -304,7 +304,7 @@ describe("no draft fallback", () => {
     const changelogPath = join(root, "CHANGELOG.md");
     expect(existsSync(changelogPath)).toBe(true);
     const content = await readFile(changelogPath, "utf8");
-    expect(content).toContain("v0.1.1");
+    expect(content).toContain("v0.2.0");
     expect(content).toContain("polish docs");
   });
 
@@ -320,7 +320,7 @@ describe("no draft fallback", () => {
     await handler("--yes --from --root --to HEAD", makeContext(root, harness));
 
     const content = await readFile(join(root, "CHANGELOG.md"), "utf8");
-    expect(content).toContain("v0.1.1");
+    expect(content).toContain("v0.2.0");
     expect(content).toContain("polish docs");
   });
 });

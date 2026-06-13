@@ -12,6 +12,8 @@ import { realpathSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RsCommandContext } from "../src/commands/context";
+import { registerTagCommand } from "../src/commands/tag";
 import { checkRemoteTagExists, checkTagExists, validateSemverTag } from "../src/release/safety";
 
 // ---------------------------------------------------------------------------
@@ -55,6 +57,42 @@ function getTags(cwd: string): string[] {
     .split("\n")
     .map((t) => t.trim())
     .filter(Boolean);
+}
+
+function makeCommandHarness(): {
+  handler?: (args: string, ctx: RsCommandContext) => Promise<void>;
+  notifications: string[];
+} {
+  const harness: {
+    handler?: (args: string, ctx: RsCommandContext) => Promise<void>;
+    notifications: string[];
+  } = { notifications: [] };
+  registerTagCommand({
+    registerCommand(name, command) {
+      if (name === "release-scribe-tag") harness.handler = command.handler;
+    },
+  });
+  return harness;
+}
+
+function makeContext(
+  cwd: string,
+  options: {
+    hasUI?: boolean;
+    confirm?: (prompt: string, details: string[]) => Promise<boolean>;
+  } = {},
+): RsCommandContext {
+  const notifications: string[] = [];
+  return {
+    cwd,
+    hasUI: options.hasUI ?? false,
+    ui: {
+      notify(message) {
+        notifications.push(message);
+      },
+      confirm: options.confirm,
+    },
+  };
 }
 
 function getTagMessage(cwd: string, tag: string): string | undefined {
@@ -365,6 +403,65 @@ describe("Tag push (10.3)", () => {
     const pushResult = git(root, ["push", "origin", "v0.1.0"]);
     expect(pushResult.status).not.toBe(0);
     expect(pushResult.stderr).toMatch(/already exists/iu);
+  });
+});
+
+describe("/release-scribe-tag command confirmation", () => {
+  test("no-UI without --yes cancels and creates no tag", async () => {
+    initRepo(root);
+    commit(root, "init");
+    const harness = makeCommandHarness();
+    if (!harness.handler) throw new Error("command not registered");
+
+    await harness.handler("v1.3.0", makeContext(root));
+
+    expect(getTags(root)).not.toContain("v1.3.0");
+  });
+
+  test("--yes creates tag in non-UI repo", async () => {
+    initRepo(root);
+    commit(root, "init");
+    const harness = makeCommandHarness();
+    if (!harness.handler) throw new Error("command not registered");
+
+    await harness.handler("v1.3.0 --yes", makeContext(root));
+
+    expect(getTags(root)).toContain("v1.3.0");
+  });
+
+  test("UI confirm approval creates tag without --yes", async () => {
+    initRepo(root);
+    commit(root, "init");
+    const harness = makeCommandHarness();
+    if (!harness.handler) throw new Error("command not registered");
+
+    await harness.handler("v1.3.0", makeContext(root, { hasUI: true, confirm: async () => true }));
+
+    expect(getTags(root)).toContain("v1.3.0");
+  });
+
+  test("dirty tree without --allow-dirty is blocked", async () => {
+    initRepo(root);
+    commit(root, "init");
+    await writeFile(join(root, "dirty.txt"), "dirty");
+    const harness = makeCommandHarness();
+    if (!harness.handler) throw new Error("command not registered");
+
+    await harness.handler("v1.3.0 --yes", makeContext(root));
+
+    expect(getTags(root)).not.toContain("v1.3.0");
+  });
+
+  test("duplicate tag is blocked", async () => {
+    initRepo(root);
+    commit(root, "init");
+    git(root, ["tag", "-a", "v1.3.0", "-m", "existing"]);
+    const harness = makeCommandHarness();
+    if (!harness.handler) throw new Error("command not registered");
+
+    await harness.handler("v1.3.0 --yes", makeContext(root));
+
+    expect(getTags(root).filter((tag) => tag === "v1.3.0")).toHaveLength(1);
   });
 });
 

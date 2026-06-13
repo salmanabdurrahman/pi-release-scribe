@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 const ROOT_DIR = process.cwd();
 const DIST_DIR = join(ROOT_DIR, "dist");
 const scriptPath = fileURLToPath(import.meta.url);
-const COPY_ROOTS = ["index.ts", "src"] as const;
+const COPY_ROOTS = ["index.ts", "src", "scripts/release-scribe-ci.ts"] as const;
 const SKIP_SEGMENTS = new Set(["__tests__", "__fixtures__", "fixtures", "benchmark"]);
 const SKIP_FILE_PATTERNS = [/\.test\.[cm]?[jt]sx?$/u, /\.spec\.[cm]?[jt]sx?$/u];
 
@@ -85,7 +85,11 @@ function shouldSkipPath(filePath: string): boolean {
   const relativePath = relative(ROOT_DIR, filePath);
   const segments = relativePath.split(/[\\/]/u);
 
-  if (segments[0] === "dist" || segments[0] === "scripts") {
+  if (segments[0] === "dist") {
+    return true;
+  }
+
+  if (segments[0] === "scripts" && relativePath !== "scripts/release-scribe-ci.ts") {
     return true;
   }
 

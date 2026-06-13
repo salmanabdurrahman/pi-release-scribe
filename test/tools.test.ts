@@ -21,7 +21,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { rm, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { RsCommandContext } from "../src/commands/context";
 import { registerReleaseScribeTools, type ToolDefinition } from "../src/tools/register";
@@ -402,6 +402,58 @@ describe("mutating tools with dry-run default", () => {
       const content = await readFile(join(dir, "CHANGELOG.md"), "utf8");
       expect(content).toContain("v0.2.0");
       expect(content).toContain("New feature");
+
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    test("apply does not duplicate existing version", async () => {
+      const { pi, harness } = makeToolHarness();
+      registerReleaseScribeTools(pi);
+
+      const dir = await createTempDir();
+      await initGitRepo(dir, "v0.1.0");
+      await writeFile(join(dir, "CHANGELOG.md"), "# Changelog\n\n## v0.2.0\n\n- Existing\n");
+
+      const tool = getTool(harness, "release_scribe_update_changelog");
+      const result = await tool.execute(
+        "call-dup",
+        { version: "v0.2.0", markdown: "- Duplicate", apply: true },
+        undefined,
+        undefined,
+        makeContext(dir),
+      );
+
+      const content = await readFile(join(dir, "CHANGELOG.md"), "utf8");
+      expect(result.content[0]?.text ?? "").toContain("already exists");
+      expect(content.match(/## v0\.2\.0/gu)).toHaveLength(1);
+      expect(content).not.toContain("Duplicate");
+
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    test("apply preserves Keep a Changelog Unreleased order", async () => {
+      const { pi, harness } = makeToolHarness();
+      registerReleaseScribeTools(pi);
+
+      const dir = await createTempDir();
+      await initGitRepo(dir, "v0.1.0");
+      await writeFile(
+        join(dir, "CHANGELOG.md"),
+        "# Changelog\n\n## [Unreleased]\n\n### Changed\n\n- Pending\n\n## [0.1.0] - 2026-01-01\n\n- Initial\n",
+      );
+
+      const tool = getTool(harness, "release_scribe_update_changelog");
+      await tool.execute(
+        "call-kac",
+        { version: "v0.2.0", markdown: "### Added\n\n- New feature", apply: true },
+        undefined,
+        undefined,
+        makeContext(dir),
+      );
+
+      const content = await readFile(join(dir, "CHANGELOG.md"), "utf8");
+      expect(content.indexOf("## [Unreleased]")).toBeLessThan(content.indexOf("## [0.2.0]"));
+      expect(content.indexOf("## [0.2.0]")).toBeLessThan(content.indexOf("## [0.1.0]"));
 
       await rm(dir, { recursive: true, force: true });
     });

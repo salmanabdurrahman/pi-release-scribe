@@ -118,6 +118,23 @@ export async function collectCommits(
   to: string,
   options: CollectCommitsOptions = {},
 ): Promise<CollectCommitsResult> {
+  return collectCommitsWithArgs(cwd, [`${from}..${to}`], options);
+}
+
+/** Collect all commits reachable from `to`, including the root commit. */
+export async function collectCommitsFromRoot(
+  cwd: string,
+  to: string,
+  options: CollectCommitsOptions = {},
+): Promise<CollectCommitsResult> {
+  return collectCommitsWithArgs(cwd, ["--root", to], options);
+}
+
+async function collectCommitsWithArgs(
+  cwd: string,
+  revisionArgs: string[],
+  options: CollectCommitsOptions,
+): Promise<CollectCommitsResult> {
   const maxCommits = clampInt(options.maxCommits, DEFAULT_MAX_COMMITS, 1);
   const maxBodyChars = clampInt(options.maxBodyChars, DEFAULT_MAX_BODY_CHARS, 1);
   const timeoutMs = options.timeoutMs ?? GIT_LOG_TIMEOUT_MS;
@@ -133,7 +150,7 @@ export async function collectCommits(
     `--format=${GIT_LOG_FORMAT}`,
     "--no-color",
     "--date-order",
-    `${from}..${to}`,
+    ...revisionArgs,
   ];
 
   const { runCommand } = await import("../util/exec.ts");
@@ -148,9 +165,10 @@ export async function collectCommits(
   });
 
   if (!result.ok) {
-    // `git log` returns non-zero when the range is empty, which is a
-    // normal "no commits" case rather than an error.
-    if (result.stderr.includes("does not have any commits") || result.code === 128) {
+    if (
+      result.stderr.includes("does not have any commits") ||
+      result.stderr.includes("not a git repository")
+    ) {
       return { commits: [], truncated: false, bodyTruncated: false, returned: 0 };
     }
     throw new CommitCollectionError(

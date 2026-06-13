@@ -27,9 +27,15 @@ import type { RsCommandContext } from "../commands/context.ts";
 import { buildReleaseScribeStatus } from "../commands/status.ts";
 import { loadConfig } from "../config/load.ts";
 import type { RsConfig } from "../config/schema.ts";
-import { collectCommits, type GitCommit } from "../git/commits.ts";
+import { collectCommits, collectCommitsFromRoot, type GitCommit } from "../git/commits.ts";
 import { getRepoIdentity } from "../git/repo.ts";
 import { getLatestTag } from "../git/tags.ts";
+import {
+  buildChangelogDiff,
+  buildChangelogEntry,
+  detectChangelogStyle,
+  insertVersionSection,
+} from "../release/changelog.ts";
 import { classifyCommits } from "../release/classifier.ts";
 import { buildReleaseContext } from "../release/context.ts";
 import { resolveRepoBoundPath, validateSemverTag } from "../release/safety.ts";
@@ -189,20 +195,7 @@ function collectCommitsTool(): ToolDefinition<{
 
         let result: Awaited<ReturnType<typeof collectCommits>>;
         if (params.from === "--root") {
-          // Initial release mode — collect all commits reachable from HEAD.
-          const { runCommand } = await import("../util/exec.ts");
-          const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
-            cwd: repoRoot,
-            timeoutMs: 10_000,
-          });
-          if (!rootResult.ok || !rootResult.stdout.trim()) {
-            return textResult({ commits: [], truncated: false, returned: 0 });
-          }
-          const rootSha = rootResult.stdout.trim().split("\n")[0];
-          if (!rootSha) {
-            return textResult({ commits: [], truncated: false, returned: 0 });
-          }
-          result = await collectCommits(repoRoot, rootSha, to, {
+          result = await collectCommitsFromRoot(repoRoot, to, {
             maxCommits,
             maxBodyChars: config.output.maxCommitBodyChars,
           });
@@ -328,22 +321,11 @@ function classifyCommitsTool(): ToolDefinition<{
           const to = "HEAD";
 
           if (from === "--root") {
-            // Collect all commits from root
-            const { runCommand } = await import("../util/exec.ts");
-            const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
-              cwd: repoRoot,
-              timeoutMs: 10_000,
+            const collected = await collectCommitsFromRoot(repoRoot, to, {
+              maxCommits: config.output.maxCommits,
+              maxBodyChars: config.output.maxCommitBodyChars,
             });
-            if (rootResult.ok && rootResult.stdout.trim()) {
-              const rootSha = rootResult.stdout.trim().split("\n")[0] as string;
-              const collected = await collectCommits(repoRoot, rootSha, to, {
-                maxCommits: config.output.maxCommits,
-                maxBodyChars: config.output.maxCommitBodyChars,
-              });
-              gitCommits = collected.commits;
-            } else {
-              gitCommits = [];
-            }
+            gitCommits = collected.commits;
           } else {
             const collected = await collectCommits(repoRoot, from, to, {
               maxCommits: config.output.maxCommits,
@@ -471,21 +453,11 @@ function suggestVersionTool(): ToolDefinition<{
         let gitCommits: GitCommit[];
 
         if (from === "--root") {
-          const { runCommand } = await import("../util/exec.ts");
-          const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
-            cwd: repoRoot,
-            timeoutMs: 10_000,
+          const collected = await collectCommitsFromRoot(repoRoot, to, {
+            maxCommits: config.output.maxCommits,
+            maxBodyChars: config.output.maxCommitBodyChars,
           });
-          if (rootResult.ok && rootResult.stdout.trim()) {
-            const rootSha = rootResult.stdout.trim().split("\n")[0] as string;
-            const collected = await collectCommits(repoRoot, rootSha, to, {
-              maxCommits: config.output.maxCommits,
-              maxBodyChars: config.output.maxCommitBodyChars,
-            });
-            gitCommits = collected.commits;
-          } else {
-            gitCommits = [];
-          }
+          gitCommits = collected.commits;
         } else {
           const collected = await collectCommits(repoRoot, from, to, {
             maxCommits: config.output.maxCommits,
@@ -589,21 +561,11 @@ function generateNotesContextTool(): ToolDefinition<{
         }
 
         if (from === "--root") {
-          const { runCommand } = await import("../util/exec.ts");
-          const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
-            cwd: repoRoot,
-            timeoutMs: 10_000,
+          const collected = await collectCommitsFromRoot(repoRoot, to, {
+            maxCommits: config.output.maxCommits,
+            maxBodyChars: config.output.maxCommitBodyChars,
           });
-          if (rootResult.ok && rootResult.stdout.trim()) {
-            const rootSha = rootResult.stdout.trim().split("\n")[0] as string;
-            const collected = await collectCommits(repoRoot, rootSha, to, {
-              maxCommits: config.output.maxCommits,
-              maxBodyChars: config.output.maxCommitBodyChars,
-            });
-            gitCommits = collected.commits;
-          } else {
-            gitCommits = [];
-          }
+          gitCommits = collected.commits;
         } else {
           const collected = await collectCommits(repoRoot, from, to, {
             maxCommits: config.output.maxCommits,
@@ -779,62 +741,55 @@ function updateChangelogTool(): ToolDefinition<{
           // File doesn't exist — we'll create it
         }
 
-        // Build new content
-        let updated: string;
-        if (!fileExists || !existing.trim()) {
-          // New changelog — create with header
-          updated = `# Changelog\n\n## ${params.version}\n\n${params.markdown.trim()}\n`;
-        } else {
-          // Insert after the first heading (usually # Changelog)
-          const lines = existing.split("\n");
-          const insertIndex = findInsertIndex(lines);
-          const before = lines.slice(0, insertIndex).join("\n");
-          const after = lines.slice(insertIndex).join("\n");
-          const newSection = `\n## ${params.version}\n\n${params.markdown.trim()}\n`;
-          updated = before + newSection + after;
-        }
+        const keepAChangelog = detectChangelogStyle(existing);
+        const entry = buildChangelogEntry({
+          config,
+          version: params.version,
+          markdown: params.markdown,
+          keepAChangelog,
+        });
+        const insertion = insertVersionSection(existing, params.version, entry.block);
+        const updated = insertion.updated;
+        const diff = buildChangelogDiff({
+          currentContent: existing,
+          newContent: updated,
+          version: params.version,
+          changelogPath: fullPath,
+        });
 
         if (isDryRun) {
-          // Show diff preview
-          const diffLines: string[] = [];
-          if (fileExists) {
-            diffLines.push("--- dry-run: changelog update preview ---");
-            diffLines.push(`Path: ${fullPath}`);
-            diffLines.push(`Version: ${params.version}`);
-            diffLines.push(
-              `Insert after line ${findInsertIndex(existing.split("\n")) + 1} of ${existing.split("\n").length}`,
-            );
-            diffLines.push("");
-            diffLines.push("--- new section ---");
-            diffLines.push(`## ${params.version}`);
-            diffLines.push("");
-            diffLines.push(params.markdown.trim());
-            diffLines.push("");
-            diffLines.push("--- end preview ---");
-            diffLines.push("");
-            diffLines.push("Set apply: true to write this changelog.");
-          } else {
-            diffLines.push("--- dry-run: creating new changelog ---");
-            diffLines.push(`Path: ${fullPath}`);
-            diffLines.push(`Version: ${params.version}`);
-            diffLines.push("");
-            diffLines.push("# Changelog");
-            diffLines.push("");
-            diffLines.push(`## ${params.version}`);
-            diffLines.push("");
-            diffLines.push(params.markdown.trim());
-            diffLines.push("");
-            diffLines.push("--- end preview ---");
-            diffLines.push("");
-            diffLines.push("Set apply: true to create this changelog.");
-          }
-          return textResult(diffLines.join("\n"), {
-            dryRun: true,
-            version: params.version,
-            path: fullPath,
-            fileExists,
-            applyRequired: true,
-          });
+          return textResult(
+            ["--- dry-run: changelog update preview ---", ...diff.lines].join("\n"),
+            {
+              dryRun: true,
+              version: params.version,
+              path: fullPath,
+              fileExists,
+              inserted: insertion.inserted,
+              reason: insertion.reason,
+              summary: diff.summary,
+              applyRequired: true,
+            },
+          );
+        }
+
+        if (!insertion.inserted) {
+          return textResult(
+            {
+              ok: true,
+              path: fullPath,
+              version: params.version,
+              inserted: false,
+              reason: insertion.reason,
+            },
+            {
+              ok: true,
+              path: fullPath,
+              version: params.version,
+              inserted: false,
+              reason: insertion.reason,
+            },
+          );
         }
 
         if (ctx.hasUI && ctx.ui && "confirm" in ctx.ui) {
@@ -874,27 +829,6 @@ function updateChangelogTool(): ToolDefinition<{
       }
     },
   };
-}
-
-/**
- * Find the index where a new version section should be inserted.
- * Looks for the first blank line after the first H1 heading, or the
- * end of the first paragraph.
- */
-function findInsertIndex(lines: string[]): number {
-  let foundH1 = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? "";
-    if (!foundH1 && line.startsWith("# ")) {
-      foundH1 = true;
-      continue;
-    }
-    if (foundH1 && line.trim() === "") {
-      return i + 1;
-    }
-  }
-  // Fallback: end of file
-  return lines.length;
 }
 
 /**

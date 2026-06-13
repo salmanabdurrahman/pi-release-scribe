@@ -27,7 +27,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { loadConfig } from "../config/load.ts";
-import { collectCommits, type GitCommit } from "../git/commits.ts";
+import { collectCommits, collectCommitsFromRoot, type GitCommit } from "../git/commits.ts";
 import { getRepoIdentity } from "../git/repo.ts";
 import { getLatestTag } from "../git/tags.ts";
 import {
@@ -44,7 +44,7 @@ import { parseSemver, suggestNextVersion } from "../release/version.ts";
 import { getLatestDraft } from "../store/draftStore.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
 import { parseCommandArgs } from "../util/args.ts";
-import { runCommand } from "../util/exec.ts";
+
 import type { RsCommandContext } from "./context.ts";
 
 // ---------------------------------------------------------------------------
@@ -410,20 +410,11 @@ async function resolveChangelogContent(
   // Collect commits.
   let gitCommits: GitCommit[];
   if (initialRelease) {
-    const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
-      cwd: repoRoot,
-      timeoutMs: 10_000,
+    const collected = await collectCommitsFromRoot(repoRoot, to, {
+      maxCommits: config.output.maxCommits,
+      maxBodyChars: config.output.maxCommitBodyChars,
     });
-    if (rootResult.ok && rootResult.stdout.trim()) {
-      const rootSha = rootResult.stdout.trim().split("\n")[0] as string;
-      const collected = await collectCommits(repoRoot, rootSha, to, {
-        maxCommits: config.output.maxCommits,
-        maxBodyChars: config.output.maxCommitBodyChars,
-      });
-      gitCommits = collected.commits;
-    } else {
-      gitCommits = [];
-    }
+    gitCommits = collected.commits;
   } else {
     const collected = await collectCommits(repoRoot, from, to, {
       maxCommits: config.output.maxCommits,

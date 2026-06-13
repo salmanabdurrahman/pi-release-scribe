@@ -26,7 +26,7 @@
 
 import { loadConfig } from "../config/load.ts";
 import type { RsConfig } from "../config/schema.ts";
-import { collectCommits } from "../git/commits.ts";
+import { collectCommits, collectCommitsFromRoot } from "../git/commits.ts";
 import { getRepoIdentity } from "../git/repo.ts";
 import { getLatestTag } from "../git/tags.ts";
 import { classifyCommits } from "../release/classifier.ts";
@@ -364,21 +364,7 @@ async function collectAllCommits(
   toRef: string,
   config: RsConfig,
 ): Promise<import("../git/commits.ts").CollectCommitsResult> {
-  // Use `git rev-list --max-parents=0 HEAD` to find the root commit,
-  // then pass root SHA as the `from` ref.
-  const { runCommand } = await import("../util/exec.ts");
-  const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", toRef], {
-    cwd: repoRoot,
-    timeoutMs: 10_000,
-  });
-  if (!rootResult.ok || !rootResult.stdout.trim()) {
-    return { commits: [], truncated: false, bodyTruncated: false, returned: 0 };
-  }
-  const rootSha = rootResult.stdout.trim().split("\n")[0] as string;
-  if (!rootSha || rootSha.length < 6) {
-    return { commits: [], truncated: false, bodyTruncated: false, returned: 0 };
-  }
-  return collectCommits(repoRoot, rootSha, toRef, {
+  return collectCommitsFromRoot(repoRoot, toRef, {
     maxCommits: config.output.maxCommits,
     maxBodyChars: config.output.maxCommitBodyChars,
   });

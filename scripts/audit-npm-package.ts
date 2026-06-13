@@ -16,6 +16,7 @@ interface PackEntry {
 interface PackageJson {
   module?: string;
   files?: string[];
+  scripts?: Record<string, string>;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
@@ -31,7 +32,7 @@ const PUBLIC_DOCS = new Set([
 const FORBIDDEN_PACK_PATTERNS = [
   /^\.pi\//u,
   /^references\//u,
-  /^scripts\//u,
+  /^scripts\/(?!release-scribe-ci\.ts$)/u,
   /^test\//u,
   /^tasks\//u,
   /^node_modules\//u,
@@ -65,7 +66,14 @@ for (const path of files) {
   }
 }
 
-for (const required of ["package.json", "README.md", "LICENSE", "dist/index.ts", ...PUBLIC_DOCS]) {
+for (const required of [
+  "package.json",
+  "README.md",
+  "LICENSE",
+  "dist/index.ts",
+  "scripts/release-scribe-ci.ts",
+  ...PUBLIC_DOCS,
+]) {
   if (!files.includes(required)) {
     throw new Error(`Required file missing from npm pack dry-run: ${required}`);
   }
@@ -73,6 +81,11 @@ for (const required of ["package.json", "README.md", "LICENSE", "dist/index.ts",
 
 if (packageJson.module !== "./dist/index.ts") {
   throw new Error("package.json module must resolve to packaged ./dist/index.ts.");
+}
+
+const ciScript = packageJson.scripts?.["release-scribe:ci"];
+if (ciScript !== "bun scripts/release-scribe-ci.ts") {
+  throw new Error("package.json release-scribe:ci must point to packaged source script.");
 }
 
 const filesWhitelist = packageJson.files ?? [];

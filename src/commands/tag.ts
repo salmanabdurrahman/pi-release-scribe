@@ -608,12 +608,7 @@ async function safeLoadConfig(
  * return a fallback that always returns false so the user must use --yes.
  */
 function confirmUiAdapter(
-  _ui: RsCommandContext["ui"],
-): (prompt: string, details: string[]) => Promise<boolean> {
-  return async (_prompt: string, _details: string[]) => {
-    // The context UI does not provide a true confirm dialog by default.
-    // We treat this as "fall back to --yes flag required" by returning
-    // false. This matches the pattern used by other commands.
-    return false;
-  };
+  ui: RsCommandContext["ui"],
+): ((prompt: string, details: string[]) => Promise<boolean>) | undefined {
+  return typeof ui.confirm === "function" ? ui.confirm.bind(ui) : undefined;
 }

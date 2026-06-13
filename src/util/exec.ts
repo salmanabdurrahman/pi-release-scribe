@@ -64,7 +64,7 @@ export interface ExecResult {
   errorMessage?: string;
 }
 
-const SHELL_METACHAR_PATTERN = /[;&|`$<>(){}[\]*?!\\'"~#\n\r\t\0]/u;
+const SHELL_METACHAR_PATTERN = /[;&|`$<>(){}[\]*?!\\'"#\n\r\t\0]/u;
 
 /**
  * Reject argv fragments that look like shell metacharacters. This is a

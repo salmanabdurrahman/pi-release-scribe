@@ -29,6 +29,7 @@
   },
   "files": [
     "dist",
+    "scripts/release-scribe-ci.ts",
     "README.md",
     "LICENSE",
     "package.json",

@@ -14,5 +14,6 @@ export interface RsCommandContext {
     setStatus?(key: string, value: string | undefined): void;
     setWidget?(key: string, content: string[] | undefined): void;
     editor?(title: string, content: string): void | Promise<void>;
+    confirm?(prompt: string, details: string[]): Promise<boolean>;
   };
 }

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   collectCommits,
+  collectCommitsFromRoot,
   DEFAULT_MAX_BODY_CHARS,
   DEFAULT_MAX_COMMITS,
   detectMergeCommit,
@@ -68,6 +69,35 @@ describe("collectCommits", () => {
     const result = await collectCommits(root, "v0.1.0", "HEAD");
     expect(result.commits).toEqual([]);
     expect(result.returned).toBe(0);
+  });
+
+  test("initial release with one commit includes root commit", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "feat: initial release"]);
+
+    const result = await collectCommitsFromRoot(root, "HEAD");
+    expect(result.returned).toBe(1);
+    expect(result.commits[0]?.subject).toBe("feat: initial release");
+  });
+
+  test("initial release with multiple commits keeps root commit", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "feat: initial release"]);
+    git(root, ["commit", "--allow-empty", "-m", "fix: polish docs"]);
+
+    const result = await collectCommitsFromRoot(root, "HEAD");
+    expect(result.returned).toBe(2);
+    expect(result.commits.map((commit) => commit.subject)).toEqual([
+      "fix: polish docs",
+      "feat: initial release",
+    ]);
+  });
+
+  test("throws a clear error for invalid refs", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "init"]);
+
+    await expect(collectCommits(root, "v9.9.9", "HEAD")).rejects.toThrow("unknown revision");
   });
 
   test("collects commits in reverse chronological order with full metadata", async () => {
