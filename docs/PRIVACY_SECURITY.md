@@ -27,16 +27,16 @@ It does not read full file contents, staged changes, or unstaged diff hunks by d
 
 ## Network behavior
 
-The package does not make network calls during normal operation. Network requests are made only when:
+The package does not make network calls during normal local operations. Network requests are made only when:
 
-- `/release-scribe-publish` or `release_scribe_github_release` creates or updates a GitHub Release — this requires either the `gh` CLI or a `GITHUB_TOKEN` environment variable
-- The user explicitly runs a command that uses network (currently only GitHub Release operations)
+- `/release-scribe-publish` or `release_scribe_github_release` creates or updates a GitHub Release after explicit approval — this requires either the `gh` CLI or a `GITHUB_TOKEN`/`GH_TOKEN` environment variable
+- Optional GitHub enrichment helpers are called explicitly by the user/tooling
 
-Draft generation, commit classification, changelog updates, and tag creation are entirely local. No telemetry, metrics, source code, Git metadata, or release notes are sent to any external service during these operations.
+Status, changelog, and tag creation are local. Draft generation reads local Git metadata, then `/release-scribe-draft` queues bounded release context to the model provider configured in Pi. This package itself sends no telemetry, metrics, source code, raw diffs, or secrets.
 
 ## Prompt data boundaries
 
-When `/release-scribe-draft` queues a prompt for the assistant, it includes:
+When `/release-scribe-draft` queues a prompt for the assistant, Pi sends that prompt to the model provider selected by the user. The prompt includes:
 
 - Classified commit information (subjects, authors, categories, confidence scores)
 - Suggested version bump
@@ -56,21 +56,21 @@ It does not include:
 GitHub authentication is handled at runtime:
 
 - The `gh` CLI stores its own authentication state — the package does not store or manage GitHub tokens
-- When `GITHUB_TOKEN` is used, it is read from the environment variable at call time and never persisted to disk by the package
+- When `GITHUB_TOKEN` or `GH_TOKEN` is used, it is read from the environment variable at call time and never persisted to disk by the package
 - No tokens are written to config files, draft files, or any other local storage
 
 ## Safe default behavior
 
 All mutating operations default to safe paths:
 
-| Operation              | Default behavior                      | Mutating flag required   |
-| ---------------------- | ------------------------------------- | ------------------------ |
-| Changelog update       | Dry-run preview only                  | `--yes` or `apply: true` |
-| Tag creation           | No remote push                        | `--push`                 |
-| GitHub Release         | Dry-run payload output                | `--draft` or `--publish` |
-| GitHub Release publish | Draft only                            | `--publish`              |
-| Tag push               | No push                               | `--push` + confirmation  |
-| CI mode                | Fails without explicit approval flags | `--yes`                  |
+| Operation              | Default behavior                      | Mutating flag required               |
+| ---------------------- | ------------------------------------- | ------------------------------------ |
+| Changelog update       | Dry-run preview only                  | `--yes` or `apply: true`             |
+| Tag creation           | No remote push                        | `--push`                             |
+| GitHub Release         | Dry-run/no-network preview            | `--draft --yes` or `--publish --yes` |
+| GitHub Release publish | Blocked unless explicit               | `--publish --yes`                    |
+| Tag push               | No push                               | `--push` + confirmation              |
+| CI mode                | Fails without explicit approval flags | `--yes`                              |
 
 ## Directory exclusions
 

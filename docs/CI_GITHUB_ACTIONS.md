@@ -53,7 +53,7 @@ jobs:
 | `--to`             | No       | Target ref (default: `HEAD`)                                             |
 | `--audience`       | No       | Audience mode: `developer`, `client`, `internal`, `executive`            |
 | `--format`         | No       | Output format: `github`, `markdown`, `keep-a-changelog`, `slack`, `json` |
-| `--draft`          | No       | Create GitHub draft release (default safe mode)                          |
+| `--draft`          | No       | Request GitHub draft release creation; no network without `--yes`        |
 | `--publish`        | No       | Create published GitHub release (requires `--yes`)                       |
 | `--yes`            | No       | Skip all confirmations. Required for any release mutation                |
 | `--no-draft-files` | No       | Skip writing `.pi/release-scribe/` draft files                           |
@@ -63,7 +63,7 @@ jobs:
 
 ### Draft-only (recommended)
 
-Creates release notes locally and a GitHub draft release. Review before publishing:
+Creates release notes locally and a GitHub draft release because `--yes` explicitly approves network mutation. Review before publishing:
 
 ```yaml
 - run: bun run release-scribe:ci -- --tag v1.3.0 --draft --yes
@@ -96,6 +96,8 @@ Useful when you want to inspect the generated notes before creating a release:
 ```yaml
 - run: bun run release-scribe:ci -- --tag v1.3.0 --no-github
 ```
+
+Passing `--draft` without `--yes` also writes local draft files but skips GitHub network calls.
 
 Output is written to `.pi/release-scribe/latest-draft.md` and
 `.pi/release-scribe/latest-draft.json`.
@@ -130,9 +132,11 @@ The script detects available authentication in this order:
 
 1. **GitHub CLI (`gh`)** — Must be authenticated via `gh auth login`. Not
    available by default in GitHub Actions runners.
-2. **`GITHUB_TOKEN` environment variable** — Automatically available in
+2. **`GITHUB_TOKEN` or `GH_TOKEN` environment variable** — `GITHUB_TOKEN` is automatically available in
    GitHub Actions. Requires `permissions: contents: write` for release
    mutations.
+
+Do not pass tokens through CLI flags. Use environment variables so secrets do not enter shell history or command logs.
 
 ## Troubleshooting
 

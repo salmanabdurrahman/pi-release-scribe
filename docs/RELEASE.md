@@ -21,10 +21,15 @@ Run these commands before creating the release tag:
 
 ```bash
 bun run check
+bun run smoke:release-flow
 bun run pack:dry-run
 bun run prepublish:audit
-bun run smoke:release-flow
+npm publish --dry-run --ignore-scripts
+bun audit
+npm view pi-release-scribe version
 ```
+
+Expected `npm view` result before first publish: `E404 Not Found`.
 
 Verify the following manually:
 
@@ -100,6 +105,20 @@ Current dependency metadata for `pi-release-scribe@0.1.0`:
 ```bash
 bun run prepublish:audit
 ```
+
+### Latest local verification
+
+Recorded during release candidate cleanup:
+
+| Command                                  | Result                                         |
+| ---------------------------------------- | ---------------------------------------------- |
+| `bun run check`                          | pass                                           |
+| `bun run smoke:release-flow`             | pass — 38 checks                               |
+| `bun run pack:dry-run`                   | pass — 51 files, no internal artifacts         |
+| `bun run prepublish:audit`               | pass — 51 files                                |
+| `npm publish --dry-run --ignore-scripts` | pass                                           |
+| `bun audit`                              | pass — no vulnerabilities                      |
+| `npm view pi-release-scribe version`     | expected `E404 Not Found` before first publish |
 
 The script:
 

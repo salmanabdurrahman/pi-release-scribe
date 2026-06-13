@@ -41,6 +41,7 @@ import {
   validateSemverTag,
 } from "../release/safety.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
+import { parseCommandArgs } from "../util/args.ts";
 import type { RsCommandContext } from "./context.ts";
 
 // ---------------------------------------------------------------------------
@@ -407,7 +408,8 @@ export function registerTagCommand(pi: TagCommandHost): void {
 
 /** Extract the tag value from the raw args string (the first positional arg). */
 function extractTagArg(rawArgs: string): { tag: string | undefined; version: string | undefined } {
-  const args = rawArgs.trim().split(/\s+/u).filter(Boolean);
+  const parsed = parseCommandArgs(rawArgs);
+  const args = parsed.args;
   if (args.length === 0) return { tag: undefined, version: undefined };
 
   // The first non-flag argument is the tag version.
@@ -482,7 +484,8 @@ function parseGithubUrl(url: string): { owner: string; repo: string } | undefine
 
 /** Parse raw args into structured flags. */
 function parseTagFlags(rawArgs: string): TagFlags {
-  const args = rawArgs.trim().split(/\s+/u).filter(Boolean);
+  const parsed = parseCommandArgs(rawArgs);
+  const args = parsed.args;
   const flags: TagFlags = {
     push: false,
     allowDirty: false,

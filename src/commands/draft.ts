@@ -36,6 +36,7 @@ import { validateGitRef } from "../release/safety.ts";
 import { suggestNextVersion } from "../release/version.ts";
 import { setLatestQueuedRequest } from "../store/draftStore.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
+import { parseCommandArgs } from "../util/args.ts";
 import type { RsCommandContext } from "./context.ts";
 
 /** Minimal Pi host interface required by the draft command registrar. */
@@ -311,7 +312,8 @@ export function registerDraftCommand(pi: DraftCommandHost): void {
 
 /** Parse raw args string into structured flags. */
 function parseDraftFlags(rawArgs: string): DraftFlags {
-  const args = rawArgs.trim().split(/\s+/u).filter(Boolean);
+  const parsed = parseCommandArgs(rawArgs);
+  const args = parsed.args;
   const flags: DraftFlags = {
     json: false,
   };

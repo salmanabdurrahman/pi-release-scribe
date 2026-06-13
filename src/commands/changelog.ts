@@ -43,6 +43,7 @@ import { getTemplate } from "../release/templates.ts";
 import { parseSemver, suggestNextVersion } from "../release/version.ts";
 import { getLatestDraft } from "../store/draftStore.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
+import { parseCommandArgs } from "../util/args.ts";
 import { runCommand } from "../util/exec.ts";
 import type { RsCommandContext } from "./context.ts";
 
@@ -320,7 +321,8 @@ type ResolveResult = ResolvedContent | ResolveError;
 
 /** Parse raw args into structured flags. */
 function parseChangelogFlags(rawArgs: string): ChangelogFlags {
-  const args = rawArgs.trim().split(/\s+/u).filter(Boolean);
+  const parsed = parseCommandArgs(rawArgs);
+  const args = parsed.args;
   const flags: ChangelogFlags = {
     dryRun: true,
     yes: false,

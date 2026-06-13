@@ -75,8 +75,8 @@ interface CiFlags {
   noGithub: boolean;
   /** When true, print CI usage help and exit. */
   ciHelp: boolean;
-  /** Override GITHUB_TOKEN for API calls. */
-  token?: string;
+  /** Unknown or malformed CLI flags. */
+  errors: string[];
 }
 
 /** Structured outcome of a CI script run. */
@@ -109,6 +109,7 @@ function parseCiArgs(rawArgs: string[]): CiFlags {
     noDraftFiles: false,
     noGithub: false,
     ciHelp: false,
+    errors: [],
   };
 
   for (let i = 0; i < rawArgs.length; i++) {
@@ -175,13 +176,13 @@ function parseCiArgs(rawArgs: string[]): CiFlags {
         flags.ciHelp = true;
         break;
       case "--token":
-        if (next && !next.startsWith("--")) {
-          flags.token = next;
-          i++;
-        }
+        flags.errors.push(
+          "--token is not supported. Use GITHUB_TOKEN or GH_TOKEN environment variables instead.",
+        );
+        if (next && !next.startsWith("--")) i++;
         break;
       default:
-        // Unknown flag — skip (future-proof).
+        flags.errors.push(`Unknown flag: ${arg}`);
         break;
     }
   }
@@ -216,8 +217,6 @@ Optional flags:
   --yes                 Skip all confirmations (required for --publish)
   --no-draft-files      Skip writing .pi/release-scribe/ files
   --no-github           Skip GitHub release creation entirely
-  --token <token>       Override GITHUB_TOKEN for API calls (not recommended)
-
   --ci-help             Show this help and exit
 
 Examples:
@@ -251,7 +250,8 @@ async function main(): Promise<CiRunResult> {
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  // --- Validate required tag. ---
+  // --- Validate flags and required tag. ---
+  errors.push(...flags.errors);
   if (!flags.tag) {
     errors.push("Missing required --tag flag. Usage: bun run release-scribe:ci -- --tag v1.3.0");
   } else {
@@ -463,8 +463,7 @@ async function main(): Promise<CiRunResult> {
     // Try gh CLI first, fall back to GITHUB_TOKEN API.
     const ghAvailable = await checkGhAvailable(identity.repoRoot);
     const ghAuth = ghAvailable.available ? await checkGhAuth(identity.repoRoot) : undefined;
-    const token = flags.token || (hasGitHubToken() ? undefined : undefined);
-    const hasToken = Boolean(token || process.env.GITHUB_TOKEN || process.env.GH_TOKEN);
+    const hasToken = hasGitHubToken();
 
     if (ghAvailable.available && ghAuth?.authenticated) {
       const result = await createGhRelease({
@@ -511,8 +510,7 @@ async function main(): Promise<CiRunResult> {
     // Create published release.
     const ghAvailable = await checkGhAvailable(identity.repoRoot);
     const ghAuth = ghAvailable.available ? await checkGhAuth(identity.repoRoot) : undefined;
-    const token = flags.token || (hasGitHubToken() ? undefined : undefined);
-    const hasToken = Boolean(token || process.env.GITHUB_TOKEN || process.env.GH_TOKEN);
+    const hasToken = hasGitHubToken();
 
     if (ghAvailable.available && ghAuth?.authenticated) {
       const result = await createGhRelease({

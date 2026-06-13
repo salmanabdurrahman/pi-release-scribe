@@ -46,6 +46,7 @@ import {
 } from "../github/ghCli.ts";
 import { getLatestDraft } from "../store/draftStore.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
+import { findUnknownFlags, parseCommandArgs } from "../util/args.ts";
 import type { RsCommandContext } from "./context.ts";
 
 // ---------------------------------------------------------------------------
@@ -67,6 +68,8 @@ interface PublishCommandHost {
 interface PublishFlags {
   /** Tag to release (first positional arg or from draft). */
   tag?: string;
+  /** Parse error or unknown flags. */
+  error?: string;
   /** When true, create/update as draft (default: true, safe). */
   draft: boolean;
   /** When true, publish release (not draft). Requires explicit flag. */
@@ -112,6 +115,10 @@ export function registerPublishCommand(pi: PublishCommandHost): void {
       "Never deletes releases or tags.",
     handler: async (rawArgs, ctx) => {
       const flags = parsePublishFlags(rawArgs);
+      if (flags.error) {
+        ctx.ui.notify(["release-scribe: error", flags.error].join("\n"), "error");
+        return;
+      }
       const identity = getRepoIdentity(ctx.cwd);
 
       // --- Must be in a git repo. ---
@@ -518,7 +525,8 @@ function apiResultToGhResult(
 
 /** Parse raw args into structured flags. */
 function parsePublishFlags(rawArgs: string): PublishFlags {
-  const args = rawArgs.trim().split(/\s+/u).filter(Boolean);
+  const parsed = parseCommandArgs(rawArgs);
+  const args = parsed.args;
   const flags: PublishFlags = {
     draft: true,
     publish: false,
@@ -527,6 +535,28 @@ function parsePublishFlags(rawArgs: string): PublishFlags {
     yes: false,
     useApi: false,
   };
+
+  if (parsed.error) flags.error = parsed.error;
+  const unknown = findUnknownFlags(
+    args,
+    new Set([
+      "--draft",
+      "-d",
+      "--publish",
+      "-p",
+      "--update",
+      "-u",
+      "--notes",
+      "-n",
+      "--title",
+      "-t",
+      "--yes",
+      "-y",
+      "--api",
+      "--show-notes",
+    ]),
+  );
+  if (unknown.length > 0) flags.error = `Unknown flag(s): ${unknown.join(", ")}`;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] as string;

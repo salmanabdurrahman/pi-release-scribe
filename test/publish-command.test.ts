@@ -302,4 +302,27 @@ describe("Fase 11.3 — published release safety", () => {
     const msgs = getNotifications(ctx);
     expect(msgs.length).toBeGreaterThan(0);
   });
+
+  test("supports quoted multi-word notes/title args", async () => {
+    const ctx = makeContext(root, false);
+
+    await runPublishCommand('v1.0.0 --title "My Release" --notes "Hello release"', ctx);
+
+    const allMsgs = getNotifications(ctx)
+      .map((n) => n.message)
+      .join("\n");
+    expect(allMsgs).toContain("release-scribe: publish blocked");
+    expect(allMsgs).toContain("has release notes: yes");
+  });
+
+  test("unknown flags fail clearly", async () => {
+    const ctx = makeContext(root, false);
+
+    await runPublishCommand("v1.0.0 --unknown", ctx);
+
+    const allMsgs = getNotifications(ctx)
+      .map((n) => n.message)
+      .join("\n");
+    expect(allMsgs).toContain("Unknown flag(s): --unknown");
+  });
 });

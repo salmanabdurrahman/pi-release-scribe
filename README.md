@@ -37,34 +37,34 @@ This repository is responsible for:
 - Prompt generation with structured JSON markers and no-invention instruction.
 - Changelog insert/update with Keep a Changelog detection and dry-run preview.
 - Annotated local tag creation with safety validation and optional push.
-- GitHub Release creation and update via `gh` CLI or `GITHUB_TOKEN` API.
+- GitHub Release creation and update via `gh` CLI or `GITHUB_TOKEN` API after explicit approval.
 - Pi commands, LLM tools, status UI, release panel, and CI entrypoint script.
 - Headless CI/CD support with `release-scribe:ci` bundled script and GitHub Actions documentation.
 
 ## Core Capabilities
 
-| Capability                  | Status                                                            |
-| --------------------------- | ----------------------------------------------------------------- |
-| Repo discovery              | Implemented through git root, branch, remote detection            |
-| Config management           | Implemented through `/release-scribe-config`                      |
-| Status health               | Implemented through `/release-scribe-status`                      |
-| Status UI widget            | Implemented through status bar widget (ready/no-tag/drafting/etc) |
-| Commit collection           | Bounded, delimiter-safe, PR/issue ref extraction                  |
-| Conventional Commit parsing | Deterministic with type, scope, breaking detection                |
-| Fallback classifier         | Heuristic keyword matching with confidence scoring                |
-| Semver suggestion           | Based on classified changes with configurable bump rules          |
-| Release notes rendering     | Audience modes + output formats + structured JSON markers         |
-| Assistant prompt contract   | No-invention instruction, markdown-first, JSON markers            |
-| Changelog update            | Dry-run preview, Keep a Changelog detection, safe insert          |
-| Annotated tag creation      | Semver validation, existence check, dirty-block, optional push    |
-| GitHub Release              | Draft-first via `gh` CLI or `GITHUB_TOKEN`, published with flag   |
-| Monorepo release notes      | Workspace detection, package grouping, per-package versions       |
-| PR enrichment               | Optional GitHub PR metadata lookup when token is available        |
-| Local templates             | Repo-local templates under `.pi/release-scribe/templates/`        |
-| Asset upload safety         | Explicit asset allowlist and confirmation-ready upload planning   |
+| Capability                  | Status                                                               |
+| --------------------------- | -------------------------------------------------------------------- |
+| Repo discovery              | Implemented through git root, branch, remote detection               |
+| Config management           | Implemented through `/release-scribe-config`                         |
+| Status health               | Implemented through `/release-scribe-status`                         |
+| Status UI widget            | Implemented through status bar widget (ready/no-tag/drafting/etc)    |
+| Commit collection           | Bounded, delimiter-safe, PR/issue ref extraction                     |
+| Conventional Commit parsing | Deterministic with type, scope, breaking detection                   |
+| Fallback classifier         | Heuristic keyword matching with confidence scoring                   |
+| Semver suggestion           | Based on classified changes with configurable bump rules             |
+| Release notes rendering     | Audience modes + output formats + structured JSON markers            |
+| Assistant prompt contract   | No-invention instruction, markdown-first, JSON markers               |
+| Changelog update            | Dry-run preview, Keep a Changelog detection, safe insert             |
+| Annotated tag creation      | Semver validation, existence check, dirty-block, optional push       |
+| GitHub Release              | Draft-first via `gh` CLI or `GITHUB_TOKEN`, published with flag      |
+| Monorepo release notes      | Helper APIs available; command UX still limited                      |
+| PR enrichment               | Optional helper, explicit network only                               |
+| Local templates             | Helper support for repo-local templates                              |
+| Asset upload safety         | Planning helpers only; upload requires explicit caller integration   |
 | Release quality score       | Warnings for missing migrations, dirty/shallow repos, low confidence |
-| CI/CD support               | Headless script, GitHub Actions docs, `--yes` for CI approval     |
-| Tool output bounding        | All tools use bounded text results (50 KB default)                |
+| CI/CD support               | Headless script, GitHub Actions docs, `--yes` for CI approval        |
+| Tool output bounding        | All tools use bounded text results (50 KB default)                   |
 
 ## Command Surface
 
@@ -254,9 +254,9 @@ Key options:
 
 ## Post-MVP hardening
 
-Monorepo helpers detect npm/pnpm/yarn/bun workspace metadata, group scoped commits per package, suggest package-specific versions, and build package-scoped changelog sections.
+Post-MVP helper modules exist for monorepos, PR enrichment, local templates, additional providers, asset upload planning, and release quality scoring. These helpers are not full end-user workflows yet; public commands remain focused on single-repo draft/changelog/tag/GitHub release flows.
 
-Optional GitHub enrichment can fetch PR title/body/labels/contributors when `GITHUB_TOKEN` or `GH_TOKEN` is available. Network remains opt-in through callers.
+Optional GitHub enrichment can fetch PR title/body/labels/contributors only when caller explicitly opts into network and `GITHUB_TOKEN` or `GH_TOKEN` is available.
 
 Repo-local templates live under:
 
@@ -266,7 +266,7 @@ Repo-local templates live under:
 
 Allowed template variables: `{{version}}`, `{{title}}`, `{{summary}}`, `{{compareUrl}}`, `{{markdown}}`, `{{contributors}}`, `{{generatedAt}}`.
 
-Asset upload helpers require an explicit filename allowlist such as `*.tgz` before upload planning marks files allowed.
+Asset upload helpers only plan allowed uploads and require an explicit filename allowlist such as `*.tgz`; no asset is uploaded by default.
 
 Release quality scoring reports actionable warnings for breaking changes without migration notes, low-confidence classification, unclassified commits, missing tags, dirty tree, and shallow clone.
 
@@ -289,11 +289,11 @@ See `/release-scribe-ci-help` for a quick CLI reference.
 `pi-release-scribe` is local-first.
 
 - No telemetry.
-- No default network calls for draft or status operations.
-- Network usage only for explicit GitHub Release operations (create/update), and only with user confirmation.
-- No token storage — GitHub authentication uses `gh` CLI or `GITHUB_TOKEN` at runtime.
+- No default network calls for draft, changelog, tag, or status operations.
+- Network usage only for explicit GitHub Release operations or optional enrichment, and only with approval flags/confirmation.
+- No token storage — GitHub authentication uses `gh` CLI or `GITHUB_TOKEN`/`GH_TOKEN` env at runtime.
 - No raw large diffs sent to the prompt by default.
-- Prompt data includes Git metadata (subjects, authors, SHAs) and structured classification — never raw file contents.
+- `/release-scribe-draft` sends bounded Git metadata (subjects, authors, SHAs, classifications) to the model provider configured in Pi; this package itself sends no telemetry.
 - All subprocess calls use fixed argv arrays (no shell interpolation).
 - File writes, tag creation, tag push, and GitHub publish all require explicit flags and/or confirmation.
 

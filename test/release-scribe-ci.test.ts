@@ -109,6 +109,18 @@ describe("release-scribe:ci script (subprocess)", () => {
     expect(result.stdout).toContain("Invalid tag");
   });
 
+  test("rejects token CLI arg to avoid secret leakage", () => {
+    const result = runBunScript(["--tag", "v1.1.0", "--token", "secret"], repoDir);
+    expect(result.ok).toBe(false);
+    expect(result.stdout).toContain("--token is not supported");
+  });
+
+  test("rejects unknown flags", () => {
+    const result = runBunScript(["--tag", "v1.1.0", "--wat"], repoDir);
+    expect(result.ok).toBe(false);
+    expect(result.stdout).toContain("Unknown flag: --wat");
+  });
+
   test("exits with non-zero when run outside a git repo", async () => {
     const nonRepoDir = await mkdtemp(join(tmpdir(), "rs-ci-not-repo-"));
     try {
