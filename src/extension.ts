@@ -6,10 +6,12 @@
  * Fase 7.2 adds message_end hook for assistant response capture.
  * Fase 7.3 adds /release-scribe-panel.
  * Fase 8 registers LLM tools using TypeBox schemas.
+ * Fase 12.2 adds /release-scribe-ci-help command.
  * Lifecycle hooks and additional commands are added in later fases.
  */
 
 import { registerChangelogCommand } from "./commands/changelog.ts";
+import { registerCiHelpCommand } from "./commands/ciHelp.ts";
 import { registerConfigCommand } from "./commands/config.ts";
 import type { RsCommandContext } from "./commands/context.ts";
 import { registerDraftCommand } from "./commands/draft.ts";
@@ -64,6 +66,9 @@ export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<
 
   // Fase 11 — publish command
   registerPublishCommand(pi);
+
+  // Fase 12.2 — ci-help command
+  registerCiHelpCommand(pi);
 
   // Fase 7.3 — panel command
   registerPanelCommand(pi);

@@ -44,6 +44,7 @@
     "check": "bun run typecheck && bun run lint && bun test ./test",
     "build": "bun scripts/build-package.ts",
     "smoke:release-flow": "bun scripts/smoke-release-flow.ts",
+    "release-scribe:ci": "bun scripts/release-scribe-ci.ts",
     "pack:dry-run": "bun run build && npm pack --dry-run --ignore-scripts",
     "prepublish:audit": "bun scripts/audit-npm-package.ts"
   },
