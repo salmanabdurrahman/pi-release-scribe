@@ -289,20 +289,39 @@ describe("no draft fallback", () => {
     expect(content).toContain("add login");
   });
 
-  test("reports error when no draft and no from flag", async () => {
+  test("generates initial-release fallback when no tag and no from flag", async () => {
     initRepo(root, "main");
-    git(root, ["commit", "--allow-empty", "-m", "init"]);
+    git(root, ["commit", "--allow-empty", "-m", "feat: initial release"]);
+    git(root, ["commit", "--allow-empty", "-m", "fix: polish docs"]);
 
-    // No tags, no draft, no --from
+    // No tags, no draft, no --from — should fall back to --root..HEAD.
     const harness = makeHarness();
     const handler = harness.commands.get("release-scribe-changelog")?.handler;
     if (!handler) throw new Error("command not registered");
 
-    await handler("", makeContext(root, harness));
+    await handler("--yes", makeContext(root, harness));
 
-    const message = harness.notices[0]?.message ?? "";
-    expect(message).toContain("error");
-    expect(message).toContain("No previous tag");
+    const changelogPath = join(root, "CHANGELOG.md");
+    expect(existsSync(changelogPath)).toBe(true);
+    const content = await readFile(changelogPath, "utf8");
+    expect(content).toContain("v0.1.1");
+    expect(content).toContain("polish docs");
+  });
+
+  test("accepts explicit --from --root initial-release range", async () => {
+    initRepo(root, "main");
+    git(root, ["commit", "--allow-empty", "-m", "feat: initial release"]);
+    git(root, ["commit", "--allow-empty", "-m", "fix: polish docs"]);
+
+    const harness = makeHarness();
+    const handler = harness.commands.get("release-scribe-changelog")?.handler;
+    if (!handler) throw new Error("command not registered");
+
+    await handler("--yes --from --root --to HEAD", makeContext(root, harness));
+
+    const content = await readFile(join(root, "CHANGELOG.md"), "utf8");
+    expect(content).toContain("v0.1.1");
+    expect(content).toContain("polish docs");
   });
 });
 

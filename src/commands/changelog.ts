@@ -388,24 +388,19 @@ async function resolveChangelogContent(
     };
   }
 
-  // No draft — generate from git range.
-  const from = flags.from ?? getLatestTag(repoRoot, config.tagPattern);
+  // No draft — generate from git range. When no tag exists, match
+  // `/release-scribe-draft` initial-release behavior and use `--root..HEAD`.
+  const latestTag = getLatestTag(repoRoot, config.tagPattern);
+  const from = flags.from ?? latestTag ?? "--root";
   const to = flags.to ?? "HEAD";
+  const initialRelease = from === "--root";
 
-  if (!from) {
-    return {
-      ok: false,
-      error:
-        "No previous tag found and no --from provided. " +
-        "Generate a draft first with /release-scribe-draft, " +
-        "or provide an explicit commit range with --from and --to.",
-    };
-  }
-
-  // Validate refs.
-  const fromCheck = validateGitRef(from);
-  if (!fromCheck.ok) {
-    return { ok: false, error: `invalid --from ref: ${fromCheck.reason}` };
+  // Validate refs. `--root` is an internal sentinel, not a git ref.
+  if (!initialRelease) {
+    const fromCheck = validateGitRef(from);
+    if (!fromCheck.ok) {
+      return { ok: false, error: `invalid --from ref: ${fromCheck.reason}` };
+    }
   }
   const toCheck = validateGitRef(to);
   if (!toCheck.ok) {
@@ -414,7 +409,7 @@ async function resolveChangelogContent(
 
   // Collect commits.
   let gitCommits: GitCommit[];
-  if (from === "--root") {
+  if (initialRelease) {
     const rootResult = await runCommand("git", ["rev-list", "--max-parents=0", to], {
       cwd: repoRoot,
       timeoutMs: 10_000,
@@ -446,7 +441,7 @@ async function resolveChangelogContent(
 
   // Classify, suggest version, render.
   const changes = classifyCommits(gitCommits, { config });
-  const parsedPrevious = from !== "--root" ? (parseSemver(from) ?? undefined) : undefined;
+  const parsedPrevious = !initialRelease ? (parseSemver(from) ?? undefined) : undefined;
   const versionSuggestion = suggestNextVersion(changes, {
     config,
     previous: parsedPrevious,
@@ -458,7 +453,7 @@ async function resolveChangelogContent(
 
   const draft = renderDraft(changes, template, {
     version: versionSuggestion.tag,
-    previousTag: from !== "--root" ? from : undefined,
+    previousTag: !initialRelease ? from : undefined,
     targetRef: to,
     generatedAt: new Date().toISOString(),
     suggestedBump: versionSuggestion.bump,
