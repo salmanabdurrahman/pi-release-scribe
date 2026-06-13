@@ -323,7 +323,7 @@ export interface ConfirmRequest {
  *  1. Explicit `--yes` / approval flag in interactive mode → approved.
  *  2. Explicit `--yes` / approval flag in CI mode → approved (caller chose).
  *  3. UI confirm hook when `hasUI` is true → user decides.
- *  4. CI mode without an approval flag → blocked (never auto-approve).
+ *  4. CI mode without an approval flag or UI confirmation → blocked (never auto-approve).
  *  5. No-UI mode without an approval flag → blocked.
  */
 export async function requireConfirm(
@@ -338,19 +338,19 @@ export async function requireConfirm(
       message: `${request.prompt}: approved via flag`,
     };
   }
-  if (context.isCi) {
-    return {
-      approved: false,
-      reason: "ci-blocked",
-      message: `${request.prompt}: blocked in CI without an approval flag`,
-    };
-  }
   if (context.hasUI && context.ui?.confirm) {
     const answer = await context.ui.confirm(request.prompt, details);
     if (answer) {
       return { approved: true, reason: "ui", message: `${request.prompt}: approved via UI` };
     }
     return { approved: false, reason: "denied", message: `${request.prompt}: denied by user` };
+  }
+  if (context.isCi) {
+    return {
+      approved: false,
+      reason: "ci-blocked",
+      message: `${request.prompt}: blocked in CI without an approval flag or UI confirmation`,
+    };
   }
   return {
     approved: false,
