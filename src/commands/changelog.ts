@@ -25,7 +25,7 @@
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname } from "node:path";
 import { loadConfig } from "../config/load.ts";
 import { collectCommits, type GitCommit } from "../git/commits.ts";
 import { getRepoIdentity } from "../git/repo.ts";
@@ -38,7 +38,7 @@ import {
 } from "../release/changelog.ts";
 import { classifyCommits } from "../release/classifier.ts";
 import { renderDraft } from "../release/renderer.ts";
-import { validateGitRef } from "../release/safety.ts";
+import { resolveRepoBoundPath, validateGitRef } from "../release/safety.ts";
 import { getTemplate } from "../release/templates.ts";
 import { parseSemver, suggestNextVersion } from "../release/version.ts";
 import { getLatestDraft } from "../store/draftStore.ts";
@@ -140,12 +140,24 @@ export function registerChangelogCommand(pi: ChangelogCommandHost): void {
         return;
       }
 
-      // Resolve changelog path.
-      const changelogPath = flags.output
-        ? isAbsolute(flags.output)
-          ? flags.output
-          : join(identity.repoRoot, flags.output)
-        : join(identity.repoRoot, config.changelogPath);
+      // Resolve changelog path and block repo escape by default.
+      const pathCheck = resolveRepoBoundPath(
+        identity.repoRoot,
+        flags.output ?? config.changelogPath,
+      );
+      if (!pathCheck.ok || !pathCheck.path) {
+        setReleaseScribeStatus(ctx.ui, "error");
+        ctx.ui.notify(
+          [
+            "release-scribe: error",
+            `invalid changelog path: ${pathCheck.reason}`,
+            `path: ${flags.output ?? config.changelogPath}`,
+          ].join("\n"),
+          "error",
+        );
+        return;
+      }
+      const changelogPath = pathCheck.path;
 
       // Resolve version and release markdown content.
       const resolved = await resolveChangelogContent(

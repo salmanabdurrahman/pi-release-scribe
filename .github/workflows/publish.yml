@@ -30,6 +30,4 @@ jobs:
       - run: bun run smoke:release-flow
       - run: bun run prepublish:audit
       - run: npm pack --dry-run --ignore-scripts
-      - run: npm publish --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - run: npm publish

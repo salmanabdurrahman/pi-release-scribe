@@ -29,12 +29,32 @@ import {
 } from "../src/github/api";
 
 let root: string;
+const originalFetch = globalThis.fetch;
+let fetchCalls: Array<{
+  url: string;
+  init: RequestInit | undefined;
+  body?: Record<string, unknown>;
+}> = [];
+
+function mockFetch(status: number, body: Record<string, unknown>): void {
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const rawBody = typeof init?.body === "string" ? init.body : undefined;
+    fetchCalls.push({
+      url: String(url),
+      init,
+      body: rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : undefined,
+    });
+    return new Response(JSON.stringify(body), { status });
+  }) as typeof fetch;
+}
 
 beforeEach(async () => {
   root = realpathSync(await mkdtemp(join(tmpdir(), "rs-ghapi-")));
+  fetchCalls = [];
 });
 
 afterEach(async () => {
+  globalThis.fetch = originalFetch;
   await rm(root, { recursive: true, force: true });
 });
 
@@ -128,11 +148,11 @@ describe("createApiRelease (11.2 create via API)", () => {
     process.env.GITHUB_TOKEN = originalToken;
   });
 
-  test("returns error when repo does not exist (auth missing)", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid_token_do_not_use";
+  test("returns structured API error without real network", async () => {
+    mockFetch(401, { message: "Bad credentials" });
 
     const result = await createApiRelease(
-      { token: "ghp_invalid", owner: "nonexistent-owner-99", repo: "nonexistent-repo-99" },
+      { token: "ghp_invalid", owner: "owner", repo: "repo" },
       { tag: "v1.0.0", body: "Test release", title: "v1.0.0" },
     );
 
@@ -141,65 +161,65 @@ describe("createApiRelease (11.2 create via API)", () => {
     expect(result.updated).toBe(false);
     expect(result.tag).toBe("v1.0.0");
     expect(result.draft).toBe(true);
-    expect(result.error).toBeTruthy();
+    expect(result.error).toContain("Bad credentials");
+    expect(fetchCalls[0]?.url).toBe("https://api.github.com/repos/owner/repo/releases");
   });
 
   test("correctly structures draft release request", async () => {
-    process.env.GITHUB_TOKEN = "ghp_test";
+    mockFetch(201, { id: 42, url: "api-url", html_url: "html-url", upload_url: "upload-url" });
 
-    // We can't make API calls in tests without a real token, but we can
-    // validate that the function handles API errors gracefully by using
-    // a non-existent repo. The key test is the error shape, not the
-    // success path.
     const result = await createApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
+      { token: "ghp_test", owner: "test", repo: "test" },
       { tag: "v0.1.0", body: "Draft release", draft: true },
     );
 
-    expect(result.ok).toBe(false);
+    expect(result.ok).toBe(true);
     expect(result.draft).toBe(true);
-    expect(result.created).toBe(false);
-  });
-
-  test("marks prerelease from tag pattern", async () => {
-    process.env.GITHUB_TOKEN = "ghp_test";
-
-    const result = await createApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
-      { tag: "v1.0.0-alpha.1", body: "Alpha" },
-    );
-
-    expect(result.ok).toBe(false);
-    expect(result.prerelease).toBe(true);
-  });
-
-  test("handles prerelease=false when tag has no prerelease pattern", () => {
-    // Test the static logic: a tag without alpha/beta/rc should not detect
-    // as prerelease. We validate this by inspecting the error object's
-    // prerelease field (it's set before the API call, so it's valid
-    // even on error).
-    const resultPromise = createApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
-      { tag: "v1.2.3", body: "Stable" },
-    );
-
-    // prerelease field is set by the function before any API call
-    return resultPromise.then((result) => {
-      expect(result.prerelease).toBe(false);
+    expect(result.created).toBe(true);
+    expect(fetchCalls[0]?.init?.method).toBe("POST");
+    expect(fetchCalls[0]?.body).toMatchObject({
+      tag_name: "v0.1.0",
+      name: "v0.1.0",
+      body: "Draft release",
+      draft: true,
+      prerelease: false,
     });
   });
 
-  test("correctly sends target_commitish when specified", async () => {
-    process.env.GITHUB_TOKEN = "ghp_test";
+  test("marks prerelease from tag pattern", async () => {
+    mockFetch(201, { id: 1 });
 
     const result = await createApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
+      { token: "ghp_test", owner: "test", repo: "test" },
+      { tag: "v1.0.0-alpha.1", body: "Alpha" },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(result.prerelease).toBe(true);
+    expect(fetchCalls[0]?.body?.prerelease).toBe(true);
+  });
+
+  test("handles prerelease=false when tag has no prerelease pattern", async () => {
+    mockFetch(201, { id: 1 });
+    const result = await createApiRelease(
+      { token: "ghp_test", owner: "test", repo: "test" },
+      { tag: "v1.2.3", body: "Stable" },
+    );
+
+    expect(result.prerelease).toBe(false);
+    expect(fetchCalls[0]?.body?.prerelease).toBe(false);
+  });
+
+  test("correctly sends target_commitish when specified", async () => {
+    mockFetch(201, { id: 1 });
+
+    const result = await createApiRelease(
+      { token: "ghp_test", owner: "test", repo: "test" },
       { tag: "v1.0.0", body: "Release", targetCommitish: "main" },
     );
 
-    // The function still returns ok=false, but the prerelease/draft flags
-    // should be correctly set based on the input.
     expect(result.draft).toBe(true);
+    expect(fetchCalls[0]?.body?.target_commitish).toBe("main");
   });
 });
 
@@ -214,8 +234,8 @@ describe("updateApiRelease (11.2 update via API)", () => {
     process.env.GITHUB_TOKEN = originalToken;
   });
 
-  test("returns error gracefully (non-existent repo)", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid";
+  test("returns error gracefully", async () => {
+    mockFetch(404, { message: "Not Found" });
 
     const result = await updateApiRelease(
       { token: "ghp_invalid", owner: "test", repo: "test" },
@@ -228,26 +248,28 @@ describe("updateApiRelease (11.2 update via API)", () => {
   });
 
   test("passes correct fields in update body", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid";
+    mockFetch(200, { id: 1, html_url: "html" });
 
-    // Update with only body
     const result = await updateApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
+      { token: "ghp_test", owner: "test", repo: "test" },
       { releaseId: 1, tag: "v1.0.0", body: "Updated notes" },
     );
 
-    expect(result.ok).toBe(false);
+    expect(result.ok).toBe(true);
+    expect(fetchCalls[0]?.init?.method).toBe("PATCH");
+    expect(fetchCalls[0]?.body).toEqual({ body: "Updated notes" });
   });
 
   test("allows partial update (only title)", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid";
+    mockFetch(200, { id: 1 });
 
     const result = await updateApiRelease(
-      { token: "ghp_invalid", owner: "test", repo: "test" },
+      { token: "ghp_test", owner: "test", repo: "test" },
       { releaseId: 1, tag: "v1.0.0", title: "New Title" },
     );
 
     expect(result.tag).toBe("v1.0.0");
+    expect(fetchCalls[0]?.body).toEqual({ name: "New Title" });
   });
 });
 
@@ -263,7 +285,7 @@ describe("getApiReleaseByTag (11.2 check existing via API)", () => {
   });
 
   test("returns undefined for non-existent tag (graceful)", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid";
+    mockFetch(404, { message: "Not Found" });
 
     const result = await getApiReleaseByTag(
       { token: "ghp_invalid", owner: "test", repo: "test" },
@@ -271,14 +293,14 @@ describe("getApiReleaseByTag (11.2 check existing via API)", () => {
     );
 
     expect(result).toBeUndefined();
+    expect(fetchCalls[0]?.url).toContain("/releases/tags/v999.999.999");
   });
 
-  test("handles empty string tag gracefully", async () => {
-    process.env.GITHUB_TOKEN = "ghp_invalid";
+  test("handles get-by-tag success payload", async () => {
+    mockFetch(200, { id: 7, url: "api", html_url: "html", draft: true, prerelease: false });
 
-    // Should not throw for edge cases
     await expect(
-      getApiReleaseByTag({ token: "ghp_invalid", owner: "test", repo: "test" }, ""),
-    ).resolves.toBeUndefined();
+      getApiReleaseByTag({ token: "ghp_test", owner: "test", repo: "test" }, "v1.0.0"),
+    ).resolves.toEqual({ id: 7, url: "api", htmlUrl: "html", draft: true, prerelease: false });
   });
 });

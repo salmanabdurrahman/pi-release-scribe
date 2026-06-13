@@ -44,7 +44,6 @@ import {
   getExistingRelease,
   updateGhRelease,
 } from "../github/ghCli.ts";
-import { detectCiEnvironment, requireConfirm } from "../release/safety.ts";
 import { getLatestDraft } from "../store/draftStore.ts";
 import { setReleaseScribeStatus } from "../ui/statusWidget.ts";
 import type { RsCommandContext } from "./context.ts";
@@ -114,7 +113,6 @@ export function registerPublishCommand(pi: PublishCommandHost): void {
     handler: async (rawArgs, ctx) => {
       const flags = parsePublishFlags(rawArgs);
       const identity = getRepoIdentity(ctx.cwd);
-      const isCi = detectCiEnvironment();
 
       // --- Must be in a git repo. ---
       if (!identity.isGitRepo) {
@@ -180,7 +178,38 @@ export function registerPublishCommand(pi: PublishCommandHost): void {
         releaseNotes = `# Release ${tag}\n\nChanges since the previous release.`;
       }
 
-      // --- Determine provider availability. ---
+      const requestedMode = flags.update ? "update" : flags.publish ? "publish" : "draft";
+      const approvalPrompt = `${flags.update ? "Update" : "Create"} ${flags.publish ? "published" : "draft"} GitHub Release for '${tag}'?`;
+      const preflightLines = [
+        "release-scribe: publish blocked (dry-run)",
+        "",
+        `tag: ${tag}`,
+        `owner/repo: ${identity.github.owner}/${identity.github.repo}`,
+        `mode: ${requestedMode}`,
+        `has release notes: ${releaseNotes.length > 0 ? "yes" : "no"}`,
+        "network: not used",
+        "",
+        "No GitHub API/gh call was made.",
+        "Re-run with --yes to allow network release operation.",
+      ];
+      if (!flags.yes) {
+        if (ctx.hasUI && ctx.ui && "confirm" in ctx.ui) {
+          const approved = await (
+            ctx.ui as { confirm?: (prompt: string, details: string[]) => Promise<boolean> }
+          ).confirm?.(approvalPrompt, preflightLines.slice(2));
+          if (!approved) {
+            setReleaseScribeStatus(ctx.ui, "ready");
+            ctx.ui.notify(preflightLines.join("\n"), "info");
+            return;
+          }
+        } else {
+          setReleaseScribeStatus(ctx.ui, "ready");
+          ctx.ui.notify(preflightLines.join("\n"), "info");
+          return;
+        }
+      }
+
+      // --- Determine provider availability after approval only. ---
       const ghAvailable = await checkGhAvailable(identity.repoRoot);
       const ghAuth = ghAvailable.available ? await checkGhAuth(identity.repoRoot) : undefined;
       const tokenAvailable = hasGitHubToken();
@@ -299,33 +328,6 @@ export function registerPublishCommand(pi: PublishCommandHost): void {
         );
       }
       summaryLines.push("");
-
-      // --- Show summary + request confirmation. ---
-      const confirm = await requireConfirm(
-        {
-          prompt: isUpdate
-            ? `Update ${existingDraft?.draft ? "draft" : "release"} for '${tag}'?`
-            : `Create ${isDraft ? "draft" : "published"} GitHub Release for '${tag}'?`,
-          details: summaryLines.slice(1),
-        },
-        {
-          hasUI: ctx.hasUI ?? false,
-          isCi,
-          approvalFlag: flags.yes,
-          ui: ctx.ui ? { confirm: confirmUiAdapter(ctx.ui) } : undefined,
-        },
-      );
-
-      if (!confirm.approved) {
-        setReleaseScribeStatus(ctx.ui, "ready");
-        ctx.ui.notify(
-          ["release-scribe: publish cancelled", confirm.message ?? "Release was not created."].join(
-            "\n",
-          ),
-          "info",
-        );
-        return;
-      }
 
       // --- Execute: create or update. ---
       setReleaseScribeStatus(ctx.ui, "drafting");
@@ -574,11 +576,4 @@ function buildCompareUrl(github: GitHubRemote, tag: string): string | undefined 
   } catch {
     return undefined;
   }
-}
-
-/** Create a minimal confirm adapter from the RsCommandContext UI. */
-function confirmUiAdapter(
-  _ui: RsCommandContext["ui"],
-): (prompt: string, details: string[]) => Promise<boolean> {
-  return async () => false;
 }

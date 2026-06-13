@@ -21,7 +21,7 @@
  */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { Type } from "typebox";
 import type { RsCommandContext } from "../commands/context.ts";
 import { buildReleaseScribeStatus } from "../commands/status.ts";
@@ -32,6 +32,7 @@ import { getRepoIdentity } from "../git/repo.ts";
 import { getLatestTag } from "../git/tags.ts";
 import { classifyCommits } from "../release/classifier.ts";
 import { buildReleaseContext } from "../release/context.ts";
+import { resolveRepoBoundPath, validateSemverTag } from "../release/safety.ts";
 import { parseSemver, suggestNextVersion } from "../release/version.ts";
 
 /** Shared context type for all release-scribe tools. */
@@ -100,6 +101,22 @@ export function textResult(value: unknown, details: Record<string, unknown> = {}
 }
 
 /** Build a text result for an error path. */
+let fileMutationQueue: Promise<unknown> = Promise.resolve();
+
+async function withFileMutationQueue<T>(fn: () => Promise<T>): Promise<T> {
+  const previous = fileMutationQueue;
+  let release!: () => void;
+  fileMutationQueue = new Promise<void>((resolveQueue) => {
+    release = resolveQueue;
+  });
+  await previous.catch(() => undefined);
+  try {
+    return await fn();
+  } finally {
+    release();
+  }
+}
+
 export function errorResult(error: string, details: Record<string, unknown> = {}): ToolResult {
   return {
     content: [{ type: "text", text: `${error}` }],
@@ -742,7 +759,14 @@ function updateChangelogTool(): ToolDefinition<{
       try {
         const { repoRoot, config } = await loadToolContext(ctx);
         const changelogPath = params.changelogPath ?? config.changelogPath;
-        const fullPath = join(repoRoot, changelogPath);
+        const pathCheck = resolveRepoBoundPath(repoRoot, changelogPath);
+        if (!pathCheck.ok || !pathCheck.path) {
+          return errorResult(`update_changelog blocked: ${pathCheck.reason}`, {
+            path: changelogPath,
+            blocked: true,
+          });
+        }
+        const fullPath = pathCheck.path;
         const isDryRun = params.apply !== true;
 
         // Read existing changelog
@@ -813,9 +837,27 @@ function updateChangelogTool(): ToolDefinition<{
           });
         }
 
-        // Write changelog
-        await mkdir(dirname(fullPath), { recursive: true });
-        await writeFile(fullPath, updated, "utf8");
+        if (ctx.hasUI && ctx.ui && "confirm" in ctx.ui) {
+          const confirmed = await (
+            ctx.ui as { confirm?: (prompt: string, details: string[]) => Promise<boolean> }
+          ).confirm?.("Apply changelog update?", [
+            `path: ${fullPath}`,
+            `version: ${params.version}`,
+          ]);
+          if (!confirmed) {
+            return errorResult("update_changelog blocked: UI confirmation denied", {
+              blocked: true,
+              dryRun: false,
+              path: fullPath,
+            });
+          }
+        }
+
+        // Write changelog under queue to avoid parallel file mutations.
+        await withFileMutationQueue(async () => {
+          await mkdir(dirname(fullPath), { recursive: true });
+          await writeFile(fullPath, updated, "utf8");
+        });
 
         const stats = {
           ok: true,
@@ -867,6 +909,7 @@ function githubReleaseTool(): ToolDefinition<{
   draft?: boolean;
   publish?: boolean;
   update?: boolean;
+  approve?: boolean;
 }> {
   return {
     name: "release_scribe_github_release",
@@ -908,10 +951,23 @@ function githubReleaseTool(): ToolDefinition<{
           default: false,
         }),
       ),
+      approve: Type.Optional(
+        Type.Boolean({
+          description: "Required with publish/update network operations. Default false.",
+          default: false,
+        }),
+      ),
     }),
     execute: async (_id, params, _signal, onUpdate, ctx) => {
       try {
         const { repoRoot } = await loadToolContext(ctx);
+        const tagCheck = validateSemverTag(params.tag, { prefix: "v", allowPrerelease: true });
+        if (!tagCheck.ok) {
+          return errorResult(`github_release blocked: invalid tag: ${tagCheck.reason}`, {
+            blocked: true,
+            tag: params.tag,
+          });
+        }
         const isDraft = params.draft !== false;
         const isPublish = params.publish === true;
         const isUpdate = params.update === true;
@@ -932,15 +988,25 @@ function githubReleaseTool(): ToolDefinition<{
             "",
             "--- end preview ---",
             "",
-            "To proceed, call again with the desired flags.",
-            "  For a draft release: set publish: true, draft: true.",
-            "  For a published release: set publish: true, draft: false.",
-            "  To update an existing release: set update: true.",
+            "To proceed, call again with explicit approval.",
+            "  For a draft release: set publish: true, draft: true, approve: true.",
+            "  For a published release: set publish: true, draft: false, approve: true.",
+            "  To update an existing release: set update: true, approve: true.",
           ];
           return textResult(previewLines.join("\n"), {
             dryRun: true,
             tag: params.tag,
             draft: isDraft,
+            publish: isPublish,
+            update: isUpdate,
+          });
+        }
+
+        if (params.approve !== true) {
+          return errorResult("github_release blocked: network release requires approve: true", {
+            blocked: true,
+            dryRun: false,
+            tag: params.tag,
             publish: isPublish,
             update: isUpdate,
           });

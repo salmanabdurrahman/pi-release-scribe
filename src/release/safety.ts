@@ -14,6 +14,7 @@
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
+import { isAbsolute, relative, resolve } from "node:path";
 
 /** Outcome of a safety validation. */
 export interface SafetyCheck {
@@ -131,6 +132,29 @@ export function validateSemverTag(
     return fullCheck;
   }
   return { ok: true };
+}
+
+export interface RepoBoundPathResult {
+  ok: boolean;
+  path?: string;
+  reason?: string;
+}
+
+/** Resolve a user/config path and require it to stay inside repoRoot. */
+export function resolveRepoBoundPath(repoRoot: string, inputPath: string): RepoBoundPathResult {
+  if (typeof inputPath !== "string" || inputPath.trim().length === 0) {
+    return { ok: false, reason: "path must be a non-empty string" };
+  }
+  if (inputPath.includes("\0")) {
+    return { ok: false, reason: "path must not contain NUL bytes" };
+  }
+  const root = resolve(repoRoot);
+  const resolved = isAbsolute(inputPath) ? resolve(inputPath) : resolve(root, inputPath);
+  const rel = relative(root, resolved);
+  if (rel === "" || (!rel.startsWith("..") && !isAbsolute(rel))) {
+    return { ok: true, path: resolved };
+  }
+  return { ok: false, reason: "path must stay inside the git repository" };
 }
 
 /** Detect shell metacharacters or argv-unsafe fragments in a value. */
