@@ -1,12 +1,11 @@
 /**
  * Bounded diff summary helpers for release-scribe.
  *
- * Fase 4.4 introduces a stat-only diff summary. The release context
- * (fase 6.3) and the release panel (fase 7.3) need to mention "which
- * files changed" without leaking raw full diffs to the model. This
- * module runs `git diff --name-status` and `git diff --stat` via
- * `src/util/exec.ts` (fixed argv, timeout, bounded buffer) and returns
- * a stable `DiffSummary` shape.
+ * Stat-only diff summary. The release context and the release panel
+ * need to mention "which files changed" without leaking raw full diffs
+ * to the model. This module runs `git diff --name-status` and
+ * `git diff --stat` via `src/util/exec.ts` (fixed argv, timeout, bounded
+ * buffer) and returns a stable `DiffSummary` shape.
  *
  * Migration-note hints
  * --------------------
@@ -75,7 +74,7 @@ const MIGRATION_PATH_PATTERN =
  * Collect a bounded file summary for the range `from..to` at `cwd`.
  *
  * - `from` and `to` are passed as fixed argv elements after being
- *   validated by the fase 3.4 safety helpers.
+ *   validated by the safety helpers.
  * - The output never includes the raw diff body. Only file status and
  *   `+`/`-` line counts are surfaced.
  * - When `from` and `to` are equal or the range has no commits, the

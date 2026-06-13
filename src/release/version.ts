@@ -1,13 +1,13 @@
 /**
  * Semver version suggestion for release-scribe.
  *
- * Fase 5.4 introduces the `bump`, `suggestBump`, and `suggestNextVersion`
- * helpers that translate a list of classified commits into a semver
- * recommendation. The rules mirror PRD §14 (Conventional Commits mapping
- * table + semver recommendation list) and respect the project's
+ * The `bump`, `suggestBump`, and `suggestNextVersion` helpers
+ * translate a list of classified commits into a semver recommendation.
+ * The rules mirror the Conventional Commits mapping table plus the
+ * semver recommendation list and respect the project's
  * `RsSemverConfig` overrides.
  *
- * Precedence (PRD §14):
+ * Precedence:
  *   1. Any `breaking` → `major` (subject to `allowZeroMajorBreakingAsMinor`).
  *   2. Any `features` → `minor`.
  *   3. `fix` / `perf` / `security` / `deps` → `patch` (subject to config).
@@ -185,7 +185,7 @@ export function bumpVersion(
 /**
  * Suggest a semver bump from a list of classified changes.
  *
- * Precedence (PRD §14):
+ * Precedence:
  *   1. Any `breaking` → `major` (or `minor` when
  *      `allowZeroMajorBreakingAsMinor` is true and the current major is 0).
  *   2. Any `features` → `minor`.
@@ -263,7 +263,7 @@ export function suggestBump(
  * The function composes {@link suggestBump} with {@link bumpVersion} and
  * formats the result using the project's `versionPrefix` (default `v`).
  * When no previous tag is supplied, the initial version is `0.1.0` per
- * the project's PRD §14 initial-release convention.
+ * the project's initial-release convention.
  */
 export function suggestNextVersion(
   changes: readonly ClassifiedChange[],

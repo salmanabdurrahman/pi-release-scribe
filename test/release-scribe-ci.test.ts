@@ -1,5 +1,5 @@
 /**
- * Tests for the release-scribe CI script (Fase 12.2).
+ * Tests for the release-scribe CI script.
  *
  * Covers:
  *   - Script exits with non-zero when required --tag is missing.

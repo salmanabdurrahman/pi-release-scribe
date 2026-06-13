@@ -3,7 +3,7 @@
  * the full draft pipeline (commit collection, classification, version
  * suggestion, context building, prompt generation).
  *
- * Fase 7.1 tests verify that:
+ * The tests verify that:
  *   - The command registers correctly.
  *   - Non-git directories report an actionable error.
  *   - Git repos with tags produce a draft prompt that includes the required

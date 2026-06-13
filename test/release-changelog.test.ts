@@ -1,5 +1,5 @@
 /**
- * Tests for the changelog parser/updater module (Fase 9.1 / 9.2).
+ * Tests for the changelog parser/updater module.
  *
  * Coverage:
  *   - detectChangelogStyle (Keep a Changelog vs simple)

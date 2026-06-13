@@ -1,9 +1,9 @@
 /**
  * Release model types for release-scribe.
  *
- * Fase 5.1 establishes the canonical data model that downstream modules
- * (classifier, renderer, tools, LLM prompt builder) share. The shapes here
- * match the PRD §13 "Data model release" definitions, with a small
+ * Establishes the canonical data model that downstream modules
+ * (classifier, renderer, tools, LLM prompt builder) share. The shapes
+ * here match the release data-model definition, with a small
  * extension: a {@link ReleaseDraftItem} helper is split out so the
  * renderer can build items without re-declaring the field set.
  *
@@ -14,7 +14,7 @@
  * helper performs the conversion in one place so the two surfaces never
  * drift silently.
  *
- * PRD §13 types defined in this module:
+ * Release data-model types defined in this module:
  *   - {@link ReleaseCommit}
  *   - {@link ClassifiedChange}
  *   - {@link ReleaseDraft} (and {@link ReleaseDraftSection}, {@link ReleaseDraftItem})
@@ -33,7 +33,7 @@ import type { ChangeAudience, ReleaseCategory, SemverBump } from "./types.ts";
 
 export type { ChangeAudience, ReleaseCategory, SemverBump } from "./types.ts";
 
-/** Full release commit (PRD §13) with classifier metadata. */
+/** Full release commit with classifier metadata. */
 export interface ReleaseCommit {
   sha: string;
   shortSha: string;
@@ -54,7 +54,7 @@ export interface ReleaseCommit {
   prRefs: string[];
 }
 
-/** A release commit paired with classification metadata (PRD §13). */
+/** A release commit paired with classification metadata. */
 export interface ClassifiedChange {
   commit: ReleaseCommit;
   category: ReleaseCategory;
@@ -65,7 +65,7 @@ export interface ClassifiedChange {
   reason: string;
 }
 
-/** A single item rendered under a release-notes section (PRD §13). */
+/** A single item rendered under a release-notes section. */
 export interface ReleaseDraftItem {
   text: string;
   commits: string[];
@@ -73,13 +73,13 @@ export interface ReleaseDraftItem {
   issueRefs?: string[];
 }
 
-/** A section in the release notes (PRD §13). */
+/** A section in the release notes. */
 export interface ReleaseDraftSection {
   heading: string;
   items: ReleaseDraftItem[];
 }
 
-/** Full structured release draft (PRD §13). */
+/** Full structured release draft. */
 export interface ReleaseDraft {
   version: string;
   previousTag?: string;
@@ -97,7 +97,7 @@ export interface ReleaseDraft {
   markdown: string;
 }
 
-/** Result of attempting to publish a GitHub Release (PRD §13). */
+/** Result of attempting to publish a GitHub Release. */
 export interface PublishResult {
   provider: "github";
   owner: string;
@@ -123,7 +123,7 @@ export interface CommitEnrichment {
 }
 
 /**
- * Convert a raw `GitCommit` into the PRD-aligned `ReleaseCommit` shape.
+ * Convert a raw `GitCommit` into the release-commit shape.
  *
  * The helper is pure and intentionally narrow: it does not classify the
  * commit, only lifts the git fields into the enriched shape. The

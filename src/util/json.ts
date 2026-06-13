@@ -2,11 +2,11 @@
  * Marker-delimited JSON extraction for release-scribe.
  *
  * Release drafts carry structured metadata in HTML comment markers so the
- * surrounding markdown stays human-readable. The PRD mandates the
+ * surrounding markdown stays human-readable. The project mandates the
  * `<!-- pi-release-scribe-json -->` … `<!-- /pi-release-scribe-json -->`
- * pair (fase 6.4). This module is the single source of truth for parsing
- * that block, recovering gracefully when markers are missing or the JSON
- * is malformed, and surfacing the original parse error so callers can warn
+ * pair. This module is the single source of truth for parsing that
+ * block, recovering gracefully when markers are missing or the JSON is
+ * malformed, and surfacing the original parse error so callers can warn
  * the user without crashing the entire draft command.
  */
 

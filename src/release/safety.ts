@@ -1,11 +1,11 @@
 /**
  * Centralized safety helpers for release-scribe mutating operations.
  *
- * Fase 3.4 establishes the single source of truth for validating git refs,
- * semver tags, and dangerous argument fragments. All later release flows
- * (changelog write, tag, push, publish) MUST reuse these helpers instead of
- * re-implementing ad-hoc checks. Centralization keeps the PRD rules
- * ("validasi semua git refs/tag/version", "default read-only/dry-run",
+ * Single source of truth for validating git refs, semver tags, and
+ * dangerous argument fragments. All release flows (changelog write,
+ * tag, push, publish) MUST reuse these helpers instead of
+ * re-implementing ad-hoc checks. Centralization keeps the project
+ * rules ("validasi semua git refs/tag/version", "default read-only/dry-run",
  * "mode CI tidak boleh prompt") enforceable in one place.
  *
  * The module is intentionally free of `node:fs` or process-exec calls so
@@ -194,8 +194,8 @@ export interface TagExistence {
 /**
  * Check whether a tag already exists locally. The `remote` field is
  * intentionally `undefined` here so the heavier remote check (which
- * requires network/auth) can be added in fase 11 without changing the
- * call sites.
+ * requires network/auth) can be added later without changing the call
+ * sites.
  */
 export function checkTagExists(repoRoot: string, tag: string): TagExistence {
   return { local: localTagExists(repoRoot, tag) };

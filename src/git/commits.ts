@@ -1,17 +1,17 @@
 /**
  * Commit collection helpers for release-scribe.
  *
- * Fase 4.2 introduces a bounded commit collector that runs `git log` with a
- * safe custom delimiter format. All subprocess invocations go through
- * `src/util/exec.ts` (fixed argv array, no shell interpolation). Output is
- * parsed into a stable `ReleaseCommit` shape that the fase 5 classifier and
- * the fase 6 renderer can consume without re-running git.
+ * Bounded commit collector that runs `git log` with a safe custom
+ * delimiter format. All subprocess invocations go through
+ * `src/util/exec.ts` (fixed argv array, no shell interpolation). Output
+ * is parsed into a stable `ReleaseCommit` shape that the classifier
+ * and the renderer can consume without re-running git.
  *
- * The collector is intentionally narrow: classification, semver bumps, and
- * markdown rendering live in later fases. The shape is kept close to the
- * PRD §13 `ReleaseCommit` definition, but only the fields that `git log`
- * can provide are populated here. Type, scope, and `breaking` are added by
- * the conventional-commit parser in fase 5.2.
+ * The collector is intentionally narrow: classification, semver bumps,
+ * and markdown rendering live in the release module. The shape is kept
+ * close to the canonical `ReleaseCommit` definition, but only the
+ * fields that `git log` can provide are populated here. Type, scope,
+ * and `breaking` are added by the conventional-commit parser.
  *
  * Custom delimiter strategy
  * -------------------------
@@ -23,12 +23,12 @@
  * subject/body indicates parser corruption and triggers a `parseError` on
  * the result so the caller can degrade gracefully.
  *
- * The shape is intentionally narrower than the PRD §13 `ReleaseCommit`
+ * The shape is intentionally narrower than the canonical `ReleaseCommit`
  * (defined in `src/release/model.ts`): `GitCommit` is the raw `git log`
- * output, while the PRD-aligned `ReleaseCommit` is the enriched,
+ * output, while the release-commit shape is the enriched,
  * classification-ready version that flows from the classifier into the
- * renderer. Use {@link toReleaseCommit} to lift a `GitCommit` into the
- * PRD shape.
+ * renderer. Use {@link toReleaseCommit} to lift a `GitCommit` into that
+ * shape.
  */
 
 import { DEFAULT_MAX_BYTES, DEFAULT_MAX_LINES, truncateText } from "../util/truncate.ts";
@@ -50,7 +50,7 @@ const GIT_LOG_FORMAT =
   `${FIELD_SEPARATOR}%s` + // subject
   `${FIELD_SEPARATOR}%b`; // body (may be empty)
 
-/** Default ceiling for the body field, matches PRD §16 `maxCommitBodyChars`. */
+/** Default ceiling for the body field, matches `output.maxCommitBodyChars`. */
 export const DEFAULT_MAX_BODY_CHARS = 2_000;
 
 /** Default ceiling for the number of commits collected from a range. */
@@ -105,7 +105,7 @@ export interface CollectCommitsResult {
  * Collect commits in the inclusive range `from..to` from the repo at `cwd`.
  *
  * - `from` and `to` are passed as fixed argv elements after being validated
- *   by the fase 3.4 safety helpers.
+ *   by the safety helpers.
  * - `from` and `to` may be the same ref (`from..to` with both equal yields
  *   zero commits, which the function reports as an empty list, not an error).
  * - The output is bounded by `maxCommits` (default {@link DEFAULT_MAX_COMMITS})

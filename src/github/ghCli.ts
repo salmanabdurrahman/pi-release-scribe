@@ -1,9 +1,9 @@
 /**
  * GitHub CLI (`gh`) wrapper for release operations.
  *
- * Fase 11.1 provides a full `gh` CLI wrapper that the publish command
- * (fase 11.2) and the `release_scribe_github_release` tool (fase 8.3)
- * use to create and update GitHub Releases. The wrapper:
+ * Full `gh` CLI wrapper that the publish command and the
+ * `release_scribe_github_release` tool use to create and update
+ * GitHub Releases. The wrapper:
  *
  *   - Detects `gh` availability via `gh --version`.
  *   - Detects `gh auth status` best-effort (the lighter `checkGhAuth` in

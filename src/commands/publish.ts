@@ -1,7 +1,8 @@
 /**
  * `/release-scribe-publish` command creates or updates a GitHub Release.
  *
- * Fase 11 implements the GitHub release workflow following PRD §10.7, §23:
+ * Implements the GitHub release workflow following the project's
+ * release safety stance (see `src/release/safety.ts`):
  *
  *   1. Validate the requested tag/version (semver, prefix, safety).
  *   2. Check `gh` CLI availability + auth, fall back to `GITHUB_TOKEN` API.
@@ -15,7 +16,7 @@
  *   9. `--yes` skips interactive confirmations in CI.
  *   10. Never deletes releases or tags.
  *
- * Safety rules (PRD §23):
+ * Safety stance:
  *   - Default read-only/dry-run: the command shows the payload before
  *     any network call.
  *   - Default mode is draft — never publish final without explicit `--publish`.

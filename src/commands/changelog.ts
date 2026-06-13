@@ -2,7 +2,7 @@
  * `/release-scribe-changelog` command previews or updates CHANGELOG.md
  * with a new version section.
  *
- * Fase 9.3 implements the full changelog workflow:
+ * The full changelog workflow:
  *
  *   1. Use the latest assistant-generated draft when available.
  *   2. Fall back to generating deterministic local release notes using
@@ -12,11 +12,11 @@
  *      interactive mode, or with `--yes` in non-interactive/CI mode.
  *   5. Support a configured changelog path (via config file or --output).
  *
- * Fase 9.2 (dry-run patch preview) is implemented inline here: the
- * command always builds the preview first, then decides whether to write
- * based on the flags and confirmation.
+ * The dry-run patch preview is implemented inline here: the command
+ * always builds the preview first, then decides whether to write based
+ * on the flags and confirmation.
  *
- * Safety rules (PRD §23):
+ * Safety rules (centralized in `src/release/safety.ts`):
  *   - Default is read-only/dry-run.
  *   - File write requires either UI confirmation or `--yes` flag.
  *   - In CI/non-interactive mode, `--yes` is required (never prompt).

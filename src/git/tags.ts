@@ -1,15 +1,15 @@
 /**
  * Minimal tag detection helpers for release-scribe status reporting.
  *
- * Fase 2.3 uses these helpers to show a "last tag" and commit count in the
- * status command output. Fase 4.1 extends this module with full pattern
- * matching, semantic version sorting, and initial-release fallback. The
- * helpers here intentionally stay narrow so fase 4.1 can grow the surface
- * without breaking the status command.
+ * These helpers show a "last tag" and commit count in the status
+ * command output. Pattern matching, semantic version sorting, and
+ * initial-release fallback are provided by the same module's richer
+ * surface so the status command can stay narrow.
  *
  * All subprocess invocations use fixed argv arrays and never shell
- * interpolation. The helpers return `undefined` for non-git directories or
- * repositories without reachable tags, so callers can degrade gracefully.
+ * interpolation. The helpers return `undefined` for non-git directories
+ * or repositories without reachable tags, so callers can degrade
+ * gracefully.
  */
 
 import { spawnSync } from "node:child_process";

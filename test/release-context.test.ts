@@ -1,8 +1,8 @@
 /**
  * Tests for the release context builder.
  *
- * Fase 6.3 verifies that:
- *   - The structured payload matches the PRD §13 shape and carries
+ * Verifies that:
+ *   - The structured payload matches the canonical shape and carries
  *     version, audience, format, and compare URL
  *   - Hidden items are excluded from `payload.changes` and counted in
  *     `hiddenCount`

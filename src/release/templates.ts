@@ -1,9 +1,8 @@
 /**
  * Release notes template system for release-scribe.
  *
- * Fase 6.1 introduces the audience/format template registry. A
- * `Template` is the only object the renderer (fase 6.2), the context
- * builder (fase 6.3), and the prompt builder (fase 6.4) need to
+ * Audience/format template registry. A `Template` is the only object
+ * the renderer, the context builder, and the prompt builder need to
  * understand. Switching audience or format never requires touching the
  * git or classification layers — they consume the same
  * `ClassifiedChange[]` and produce different output shapes.

@@ -1,14 +1,16 @@
 /**
  * Best-effort GitHub CLI (`gh`) auth detection for status reporting.
  *
- * The status command (fase 2.3) wants to surface GitHub auth state so the
- * user can decide whether `/release-scribe-publish` will work. This module
- * deliberately avoids hard-failing when `gh` is missing or unauthenticated
- * because the package supports a `GITHUB_TOKEN` fallback in fase 11 and the
- * status command must remain useful on machines without `gh` installed.
+ * The status command wants to surface GitHub auth state so the user
+ * can decide whether `/release-scribe-publish` will work. This module
+ * deliberately avoids hard-failing when `gh` is missing or
+ * unauthenticated because the package supports a `GITHUB_TOKEN`
+ * fallback and the status command must remain useful on machines
+ * without `gh` installed.
  *
- * The full `gh` CLI wrapper lives in `src/github/ghCli.ts` (fase 11.1). This
- * helper returns a small, structured summary suitable for status display.
+ * The full `gh` CLI wrapper lives in `src/github/ghCli.ts`. This
+ * helper returns a small, structured summary suitable for status
+ * display.
  */
 
 import { spawnSync } from "node:child_process";

@@ -6,7 +6,7 @@ This package publishes from GitHub Actions with npm trusted publishing/OIDC. Do 
 
 Before creating a release tag, the maintainer must:
 
-1. Verify all MVP acceptance criteria from `TODOS.md` Fase 16 are met.
+1. Verify the maintainer release checklist in `docs/RELEASE.md` is complete.
 2. Ensure public docs (`README.md`, `docs/PRIVACY_SECURITY.md`, `docs/CI_GITHUB_ACTIONS.md`) are accurate and reflect current behavior.
 3. Confirm command names, flags, and tool names match the implementation.
 4. Confirm safety claims match actual default behavior.
@@ -87,11 +87,11 @@ This package follows semver for its own releases:
 
 Current dependency metadata for `pi-release-scribe@0.1.0`:
 
-| Category     | Packages                                              |
-| ------------ | ----------------------------------------------------- |
-| Runtime deps | (none — MVP has zero runtime dependencies per PRD §7) |
-| Dev deps     | `@biomejs/biome`, `@types/bun`                        |
-| Peer deps    | `@earendil-works/pi-coding-agent`, `typebox`          |
+| Category     | Packages                                          |
+| ------------ | ------------------------------------------------- |
+| Runtime deps | (none — MVP ships with zero runtime dependencies) |
+| Dev deps     | `@biomejs/biome`, `@types/bun`                    |
+| Peer deps    | `@earendil-works/pi-coding-agent`, `typebox`      |
 
 ### Audit rules
 

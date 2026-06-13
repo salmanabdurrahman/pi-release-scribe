@@ -1,11 +1,12 @@
 /**
  * Git repo discovery and identity helpers.
  *
- * Fase 2.1 expands the minimal `isGitRepo` / `getGitRoot` checks used by the
- * fase 1.3 status command with stable branch detection, default remote URL
- * discovery, and a GitHub owner/repo parser. All subprocess invocations use
- * fixed argv arrays and never shell interpolation, and every helper returns
- * `undefined` for non-git directories so callers can degrade gracefully.
+ * Expands the minimal `isGitRepo` / `getGitRoot` checks used by the
+ * status command with stable branch detection, default remote URL
+ * discovery, and a GitHub owner/repo parser. All subprocess invocations
+ * use fixed argv arrays and never shell interpolation, and every helper
+ * returns `undefined` for non-git directories so callers can degrade
+ * gracefully.
  */
 
 import { spawnSync } from "node:child_process";

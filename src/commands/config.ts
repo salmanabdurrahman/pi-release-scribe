@@ -2,8 +2,8 @@
  * `/release-scribe-config` command shows the current config and optionally
  * creates the default config file in the repo-local `.pi/release-scribe.json`.
  *
- * Fase 2.2 keeps the command non-mutating by default. The `--create` flag
- * writes the default file only when it does not already exist, so accidental
+ * The command stays non-mutating by default. The `--create` flag writes
+ * the default file only when it does not already exist, so accidental
  * invocation never clobbers a user's handcrafted config.
  */
 

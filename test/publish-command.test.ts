@@ -1,5 +1,5 @@
 /**
- * Tests for the `/release-scribe-publish` command (Fase 11.2, 11.3).
+ * Tests for the `/release-scribe-publish` command.
  *
  * Covers:
  *   - Command registration.
@@ -118,10 +118,10 @@ afterEach(async () => {
 });
 
 // ---------------------------------------------------------------------------
-// 11.2 — Publish command registration
+// Publish command registration
 // ---------------------------------------------------------------------------
 
-describe("Fase 11.2 — publish command registration", () => {
+describe("publish command registration", () => {
   test("registers without throwing", () => {
     const { pi, commands } = mockPi();
     registerPublishCommand(pi);
@@ -157,10 +157,10 @@ describe("Fase 11.2 — publish command registration", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 11.2/11.3 — Command behavior
+// Command behavior
 // ---------------------------------------------------------------------------
 
-describe("Fase 11.2/11.3 — publish command behavior", () => {
+describe("publish command behavior", () => {
   test("errors in non-git directory", async () => {
     // root is not a git repo
     const ctx = makeContext(root, false);
@@ -211,10 +211,10 @@ describe("Fase 11.2/11.3 — publish command behavior", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 11.3 — Published release safety
+// Published release safety
 // ---------------------------------------------------------------------------
 
-describe("Fase 11.3 — published release safety", () => {
+describe("published release safety", () => {
   beforeEach(() => {
     initRepo(root);
     git(root, ["remote", "add", "origin", "git@github.com:owner/repo.git"]);

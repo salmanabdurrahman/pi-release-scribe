@@ -1,16 +1,16 @@
 /**
  * Output truncation helper for release-scribe.
  *
- * All tool and command output that can be exposed to the model or pasted
- * into a UI must flow through `truncateText` to enforce the PRD-mandated
- * 50 KB / 2000 line ceiling. The helper is pure (no I/O, no globals) so
- * callers can use it from sync or async paths without re-implementing the
- * same bounds.
+ * All tool and command output that can be exposed to the model or
+ * pasted into a UI must flow through `truncateText` to enforce the
+ * project-mandated 50 KB / 2000 line ceiling. The helper is pure (no
+ * I/O, no globals) so callers can use it from sync or async paths
+ * without re-implementing the same bounds.
  *
  * The default mode is "tail" (keep the most recent content) because
- * release-context output (commit messages, status text) is usually more
- * useful at the bottom of a buffer. Callers that want the opposite should
- * pass `mode: "head"`.
+ * release-context output (commit messages, status text) is usually
+ * more useful at the bottom of a buffer. Callers that want the
+ * opposite should pass `mode: "head"`.
  */
 
 import { Buffer } from "node:buffer";

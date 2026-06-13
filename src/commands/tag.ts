@@ -2,7 +2,7 @@
  * `/release-scribe-tag` command creates an annotated local git tag with
  * optional push to the default remote.
  *
- * Fase 10 implements the full tag workflow following PRD §10.6:
+ * Implements the full tag workflow:
  *
  *   1. Validate the requested version/tag (semver, prefix, safety).
  *   2. Check local tag existence — block if already exists.
@@ -13,7 +13,7 @@
  *   6. Create an annotated local tag.
  *   7. Optionally push to the default remote behind an explicit --push flag.
  *
- * Safety rules (PRD §23):
+ * Safety stance (see `src/release/safety.ts`):
  *   - Default is read-only/dry-run (tag is created dry-run style:
  *     the command shows what WOULD happen, then asks for confirmation if
  *     --push is set).

@@ -1,8 +1,8 @@
 /**
  * Tests for the fallback commit classifier.
  *
- * Fase 5.3 verifies that:
- *   - Conventional Commits map to the PRD §14 categories
+ * Verifies that:
+ *   - Conventional Commits map to the configured categories
  *   - breaking changes always surface as category "breaking"
  *   - hideCategories overrides audience to "hidden"
  *   - Keyword fallback produces sensible categories with lower confidence

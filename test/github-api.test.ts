@@ -1,5 +1,5 @@
 /**
- * Tests for the `src/github/api.ts` module (Fase 11.1 — GITHUB_TOKEN fallback).
+ * Tests for the `src/github/api.ts` module (GITHUB_TOKEN fallback).
  *
  * Covers:
  *   - `hasGitHubToken` / `getGitHubToken` — env var detection.

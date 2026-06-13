@@ -1,14 +1,15 @@
 /**
  * Shared classification types for release-scribe.
  *
- * Fase 5 splits the type definitions out of `model.ts` so the Conventional
- * Commit parser and the classifier can import them without dragging in the
- * full draft / publish shapes. The two files are small and co-located to
- * keep the public surface discoverable.
+ * Splits the type definitions out of `model.ts` so the Conventional
+ * Commit parser and the classifier can import them without dragging in
+ * the full draft / publish shapes. The two files are small and
+ * co-located to keep the public surface discoverable.
  *
- * The category set is closed and matches PRD §14 (Conventional Commits
- * mapping + fallback heuristics). Adding a new category requires touching
- * the classifier heuristics and any UI that surfaces the category name.
+ * The category set is closed and matches the Conventional Commits
+ * mapping plus the keyword fallback heuristic. Adding a new category
+ * requires touching the classifier heuristics and any UI that surfaces
+ * the category name.
  */
 
 /** Conventional Commit category mapped to a release-scribe category. */

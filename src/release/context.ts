@@ -1,11 +1,11 @@
 /**
  * Release context builder for release-scribe.
  *
- * Fase 6.3 produces the structured payload that the draft command
- * (fase 7.1) feeds to the LLM via `sendUserMessage`. The context must
- * stay under the project's `output.maxContextChars` ceiling so the
- * prompt never blows the model's window, and it must hide any
- * `audience: "hidden"` classified commits from the public payload.
+ * Produces the structured payload that the draft command feeds to the
+ * LLM via `sendUserMessage`. The context must stay under the project's
+ * `output.maxContextChars` ceiling so the prompt never blows the
+ * model's window, and it must hide any `audience: "hidden"` classified
+ * commits from the public payload.
  *
  * Design choices
  * --------------
@@ -160,10 +160,10 @@ export function buildReleaseContext(input: BuildContextInput): ReleaseContext {
   const raw = JSON.stringify(payload, null, 2);
   const totalBytes = Buffer.byteLength(raw, "utf8");
   const result = truncateText(raw, {
-    // `maxContextChars` is the byte cap from PRD §16. We deliberately
-    // pass a huge `maxLines` so the byte limit always wins; line
-    // truncation would otherwise cut JSON mid-record and produce a
-    // worse visual artifact.
+    // `maxContextChars` is the byte cap from the project's output config.
+    // We deliberately pass a huge `maxLines` so the byte limit always
+    // wins; line truncation would otherwise cut JSON mid-record and
+    // produce a worse visual artifact.
     maxBytes: maxContextChars,
     maxLines: Number.MAX_SAFE_INTEGER,
     mode: "head",

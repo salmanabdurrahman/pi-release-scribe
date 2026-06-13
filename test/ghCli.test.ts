@@ -1,5 +1,5 @@
 /**
- * Tests for the `src/github/ghCli.ts` module (Fase 11.1).
+ * Tests for the `src/github/ghCli.ts` module.
  *
  * Covers:
  *   - `checkGhAvailable` — gh availability detection.

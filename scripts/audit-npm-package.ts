@@ -89,7 +89,7 @@ function validateDependencyMetadata(packageJson: PackageJson): void {
   const devDeps = new Set(Object.keys(packageJson.devDependencies ?? {}));
   const peerDeps = new Set(Object.keys(packageJson.peerDependencies ?? {}));
 
-  // MVP has zero runtime dependencies per PRD §7
+  // MVP ships with zero runtime dependencies
   if (runtimeDeps.size > 0) {
     throw new Error(
       `Runtime dependencies should be empty for MVP, found: ${[...runtimeDeps].join(", ")}`,

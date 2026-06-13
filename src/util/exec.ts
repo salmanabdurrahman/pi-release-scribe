@@ -4,8 +4,8 @@
  * All release-scribe git/gh/curl invocations should go through `runCommand`
  * so they share a single argv-only, timeout-aware, signal-aware path. The
  * helper never invokes a shell: callers must pass a fixed argv array. This
- * keeps the PRD rule "Gunakan fixed argv array untuk subprocess Git/GitHub;
- * jangan shell interpolation" enforced in one place.
+ * keeps the project rule "fixed argv array for git/github subprocess; no
+ * shell interpolation" enforced in one place.
  *
  * The executor:
  * - uses `child_process.spawn` so timeouts and `AbortSignal` actually kill

@@ -1,8 +1,8 @@
 /**
  * GitHub REST API client for release operations (GITHUB_TOKEN fallback).
  *
- * Fase 11.1 provides an alternative to `ghCli.ts` when the GitHub CLI is
- * not installed or authenticated. This module:
+ * Provides an alternative to `ghCli.ts` when the GitHub CLI is not
+ * installed or authenticated. This module:
  *
  *   - Reads `GITHUB_TOKEN` (or `GH_TOKEN`) from `process.env`.
  *   - Calls the GitHub Releases API directly via `fetch`.
@@ -12,9 +12,8 @@
  *   - Never stores tokens — reads from env on every call.
  *   - Bounded output: status info only, no raw API blobs.
  *
- * The publish command (fase 11.2) should try `ghCli.ts` first and fall
- * back to this module when `gh` is unavailable, as long as a token is
- * present.
+ * The publish command tries `ghCli.ts` first and falls back to this
+ * module when `gh` is unavailable, as long as a token is present.
  */
 
 // ---------------------------------------------------------------------------

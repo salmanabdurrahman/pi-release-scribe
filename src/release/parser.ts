@@ -1,15 +1,14 @@
 /**
  * Conventional Commit parser for release-scribe.
  *
- * Fase 5.2 introduces a deterministic parser for the Conventional Commits
- * 1.0 header format:
+ * Deterministic parser for the Conventional Commits 1.0 header format:
  *
  *   <type>[(<scope>)][!]: <subject>
  *
  * The parser also walks the commit body to detect the `BREAKING CHANGE:`
  * (or `BREAKING-CHANGE:`) footer that signals a breaking change without
  * using the bang marker. The output feeds straight into the classifier
- * (fase 5.3) and the renderer (fase 6) without re-parsing.
+ * and the renderer without re-parsing.
  *
  * The parser is intentionally narrow: it does not try to validate the
  * subject against any rule, split footers, or normalize line endings

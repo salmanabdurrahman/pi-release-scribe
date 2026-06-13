@@ -1,8 +1,8 @@
 /**
  * `/release-scribe-ci-help` command prints GitHub Actions and CI usage info.
  *
- * Fase 12.2 adds this command so users can quickly see CI configuration
- * examples without opening the docs directory.
+ * Exists so users can quickly see CI configuration examples without
+ * opening the docs directory.
  */
 
 import type { RsCommandContext } from "./context.ts";
@@ -88,7 +88,7 @@ export function registerCiHelpCommand(pi: CiHelpCommandHost): void {
         "",
         "Full documentation:",
         "  docs/CI_GITHUB_ACTIONS.md",
-        "  PRD.md section 20",
+        "  docs/CI_GITHUB_ACTIONS.md#troubleshooting",
       ].join("\n");
 
       ctx.ui.notify(help, "info");

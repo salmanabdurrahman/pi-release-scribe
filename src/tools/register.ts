@@ -1,11 +1,11 @@
 /**
  * LLM tool registration for release-scribe.
  *
- * Fase 8.1 establishes the central tool registrar. All tools use TypeBox
- * schemas for parameter validation and share a bounded text-result helper
- * so no tool can leak more than 50 KB of output. Non-mutating tools
- * (fase 8.2) are safe by default; mutating tools (fase 8.3) default to
- * dry-run and require explicit `apply`, `publish`, or `push` flags.
+ * Central tool registrar. All tools use TypeBox schemas for parameter
+ * validation and share a bounded text-result helper so no tool can
+ * leak more than 50 KB of output. Non-mutating tools are safe by
+ * default; mutating tools default to dry-run and require explicit
+ * `apply`, `publish`, or `push` flags.
  *
  * Each tool includes:
  *   - `name`: snake_case identifier the LLM calls.
@@ -71,14 +71,14 @@ export function registerReleaseScribeTools(pi: {
 }): void {
   if (!pi.registerTool) return;
 
-  // --- Read-only tools (fase 8.2) ---
+  // --- Read-only tools ---
   pi.registerTool(collectCommitsTool());
   pi.registerTool(classifyCommitsTool());
   pi.registerTool(suggestVersionTool());
   pi.registerTool(generateNotesContextTool());
   pi.registerTool(statsTool());
 
-  // --- Mutating tools (fase 8.3) ---
+  // --- Mutating tools ---
   pi.registerTool(updateChangelogTool());
   pi.registerTool(githubReleaseTool());
 }

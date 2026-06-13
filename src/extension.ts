@@ -1,13 +1,12 @@
 /**
  * Pi extension bootstrap for release-scribe.
  *
- * Fase 1.3 registers the minimal status command.
- * Fase 7.1 adds /release-scribe-draft.
- * Fase 7.2 adds message_end hook for assistant response capture.
- * Fase 7.3 adds /release-scribe-panel.
- * Fase 8 registers LLM tools using TypeBox schemas.
- * Fase 12.2 adds /release-scribe-ci-help command.
- * Lifecycle hooks and additional commands are added in later fases.
+ * Registers the status command, the config command, the draft command,
+ * the changelog command, the tag command, the publish command, the
+ * panel command, the ci-help command, the message_end hook for
+ * assistant response capture, and the LLM tool set. Additional
+ * commands and lifecycle hooks can be added by future extensions of
+ * this module.
  */
 
 import { registerChangelogCommand } from "./commands/changelog.ts";
@@ -38,45 +37,45 @@ interface ExtensionAPI {
     options?: { deliverAs?: "steer" | "followUp" },
   ): void | Promise<void>;
   /**
-   * Register a lifecycle event hook. The only event consumed in fase 7.2
-   * is `message_end`, which fires whenever the assistant produces a
+   * Register a lifecycle event hook. The only event consumed here is
+   * `message_end`, which fires whenever the assistant produces a
    * complete response. We inspect the response for release-scribe JSON
-   * markers and store the structured result so the release panel
-   * (fase 7.3) can show it without re-queuing the prompt.
+   * markers and store the structured result so the release panel can
+   * show it without re-queuing the prompt.
    */
   on?(event: string, handler: (payload: unknown) => void | Promise<void>): void;
 }
 
 /** Register Pi extension commands, tools, and lifecycle hooks. */
 export default async function releaseScribeExtension(pi: ExtensionAPI): Promise<void> {
-  // Fase 1.3 / 2.3 — status command
+  // Status command
   registerStatusCommand(pi);
 
-  // Fase 2.2 — config command
+  // Config command
   registerConfigCommand(pi);
 
-  // Fase 7.1 — draft command
+  // Draft command
   registerDraftCommand(pi);
 
-  // Fase 9.3 — changelog command
+  // Changelog command
   registerChangelogCommand(pi);
 
-  // Fase 10 — tag command
+  // Tag command
   registerTagCommand(pi);
 
-  // Fase 11 — publish command
+  // Publish command
   registerPublishCommand(pi);
 
-  // Fase 12.2 — ci-help command
+  // CI help command
   registerCiHelpCommand(pi);
 
-  // Fase 7.3 — panel command
+  // Panel command
   registerPanelCommand(pi);
 
-  // Fase 8 — LLM tools
+  // LLM tools
   registerReleaseScribeTools(pi);
 
-  // Fase 7.2 — message_end hook for assistant response capture
+  // message_end hook for assistant response capture
   if (typeof pi.on === "function") {
     pi.on("message_end", async (payload: unknown) => {
       const response = payload as Record<string, unknown> | undefined;

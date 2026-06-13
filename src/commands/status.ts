@@ -2,15 +2,14 @@
  * `/release-scribe-status` command surfaces a release-scribe health snapshot
  * for the current working directory.
  *
- * Fase 2.3 expands the minimal fase 1.3 status into a useful health check
- * that reports git root, current branch, latest tag, commit count since the
- * tag, working tree state, config path/enabled state, GitHub remote
- * detection, and best-effort `gh` CLI auth state. The command supports a
- * `--json` flag for machine-readable output so future commands (CI scripts,
- * LLM tools) can reuse the same data shape.
+ * The status command reports git root, current branch, latest tag, commit
+ * count since the tag, working tree state, config path/enabled state,
+ * GitHub remote detection, and best-effort `gh` CLI auth state. The
+ * command supports a `--json` flag for machine-readable output so other
+ * commands (CI scripts, LLM tools) can reuse the same data shape.
  *
- * The widget state is computed here and pushed through `statusWidget` so the
- * footer always reflects the same state the textual report describes.
+ * The widget state is computed here and pushed through `statusWidget` so
+ * the footer always reflects the same state the textual report describes.
  */
 
 import { spawnSync } from "node:child_process";

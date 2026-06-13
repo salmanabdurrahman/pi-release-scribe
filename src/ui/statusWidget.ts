@@ -1,16 +1,16 @@
 /**
  * Status widget for the release-scribe footer in the Pi TUI.
  *
- * Fase 2.4 introduces a small, no-op-safe helper that maps a release-scribe
- * state to a footer label and pushes it through the host UI's `setStatus`
- * hook when available. The widget is intentionally tiny: it owns the state
- * vocabulary and label formatting, but it never computes the state itself.
- * Commands (status, draft, publish) call into the widget after they decide
- * which state applies, keeping concerns separated and the widget testable
- * in isolation.
+ * Small, no-op-safe helper that maps a release-scribe state to a
+ * footer label and pushes it through the host UI's `setStatus` hook
+ * when available. The widget is intentionally tiny: it owns the state
+ * vocabulary and label formatting, but it never computes the state
+ * itself. Commands (status, draft, publish) call into the widget after
+ * they decide which state applies, keeping concerns separated and the
+ * widget testable in isolation.
  *
- * Non-UI hosts (headless invocations, tests) can pass `undefined` for the
- * UI handle, in which case the helper is a no-op.
+ * Non-UI hosts (headless invocations, tests) can pass `undefined` for
+ * the UI handle, in which case the helper is a no-op.
  */
 
 import type { RsCommandContext } from "../commands/context.ts";

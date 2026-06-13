@@ -1,18 +1,19 @@
 /**
  * LLM tool registration tests for release-scribe.
  *
- * Fase 8.1 tests verify that all tools register without throwing, have
- * required metadata (name, description, parameters, promptSnippet,
- * promptGuidelines), and that non-mutating tools are safe by default.
+ * Tool-registration tests verify that all tools register without
+ * throwing, have required metadata (name, description, parameters,
+ * promptSnippet, promptGuidelines), and that non-mutating tools are
+ * safe by default.
  *
- * Fase 8.2 read-only tool tests cover:
+ * Read-only tool tests cover:
  *   - release_scribe_collect_commits (inline no-op + git range)
  *   - release_scribe_classify_commits (inline + git detection)
  *   - release_scribe_suggest_version (inline changes + git)
  *   - release_scribe_generate_notes_context
  *   - release_scribe_stats
  *
- * Fase 8.3 mutating tool tests cover:
+ * Mutating tool tests cover:
  *   - release_scribe_update_changelog dry-run (no file write)
  *   - release_scribe_github_release dry-run (no network call)
  *   - Blocked mutation when approval flags are missing
@@ -97,10 +98,10 @@ async function initGitRepo(dir: string, tag?: string): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// 8.1 — Tool registration foundation
+// Tool registration foundation
 // ---------------------------------------------------------------------------
 
-describe("Fase 8.1 — tool registration foundation", () => {
+describe("tool registration foundation", () => {
   test("registers all 7 tools without throwing", () => {
     const { pi, harness } = makeToolHarness();
     registerReleaseScribeTools(pi);
@@ -174,10 +175,10 @@ describe("Fase 8.1 — tool registration foundation", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 8.2 — Read-only release tools
+// Read-only release tools
 // ---------------------------------------------------------------------------
 
-describe("Fase 8.2 — read-only release tools", () => {
+describe("read-only release tools", () => {
   describe("release_scribe_collect_commits", () => {
     test("returns error in non-git directory", async () => {
       const { pi, harness } = makeToolHarness();
@@ -335,10 +336,10 @@ describe("Fase 8.2 — read-only release tools", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 8.3 — Mutating tools with dry-run default
+// Mutating tools with dry-run default
 // ---------------------------------------------------------------------------
 
-describe("Fase 8.3 — mutating tools with dry-run default", () => {
+describe("mutating tools with dry-run default", () => {
   describe("release_scribe_update_changelog", () => {
     test("dry-run does not write file", async () => {
       const { pi, harness } = makeToolHarness();

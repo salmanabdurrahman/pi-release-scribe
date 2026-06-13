@@ -183,5 +183,4 @@ Pi being installed and configured correctly. Use the bundled script
 ## See also
 
 - `/release-scribe-ci-help` command — Prints the CI script usage
-- `PRD.md` section 20 — CI/CD requirements
 - `RELEASE.md` — Package release checklist

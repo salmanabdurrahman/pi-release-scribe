@@ -1,7 +1,7 @@
 /**
  * Tests for the release notes template system.
  *
- * Fase 6.1 verifies that:
+ * Verifies that:
  *   - Every audience × format combination resolves to a Template
  *   - Format overrides win over audience overrides
  *   - The json format yields a json-only template with no sections
@@ -116,7 +116,7 @@ describe("resolveHeading", () => {
 });
 
 describe("listAudiences / listFormats", () => {
-  test("returns the full PRD audience set", () => {
+  test("returns the full audience set", () => {
     const audiences: Audience[] = listAudiences();
     expect(audiences).toContain("developer");
     expect(audiences).toContain("client");
@@ -124,7 +124,7 @@ describe("listAudiences / listFormats", () => {
     expect(audiences).toContain("executive");
   });
 
-  test("returns the full PRD format set", () => {
+  test("returns the full format set", () => {
     const formats: OutputFormat[] = listFormats();
     expect(formats).toContain("markdown");
     expect(formats).toContain("github");

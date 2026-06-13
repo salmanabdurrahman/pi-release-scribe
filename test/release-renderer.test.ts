@@ -1,7 +1,7 @@
 /**
  * Tests for the release notes renderer.
  *
- * Fase 6.2 verifies that:
+ * Verifies that:
  *   - Markdown output is valid for the chosen template
  *   - Audience modes produce the right section ordering, headings, and link strategy
  *   - Format modes add their own special sections (compare URL, checklist, emojis)

@@ -1,7 +1,7 @@
 /**
  * Tests for the assistant prompt contract.
  *
- * Fase 6.4 verifies that:
+ * Verifies that:
  *   - The prompt has a stable, snapshot-able structure across runs
  *   - The no-invention and markdown-first rules are present
  *   - The exact JSON marker block is included and round-trips through

@@ -1,24 +1,24 @@
 /**
  * Assistant prompt contract for release-scribe.
  *
- * Fase 6.4 produces the prompt text that the draft command (fase 7.1)
- * sends to the assistant via `sendUserMessage`. The prompt is the only
- * thing the assistant sees besides its own system prompt, so the
- * structure must be stable enough to snapshot-test and to evolve
- * without breaking the JSON marker contract.
+ * Produces the prompt text that the draft command sends to the
+ * assistant via `sendUserMessage`. The prompt is the only thing the
+ * assistant sees besides its own system prompt, so the structure must
+ * be stable enough to snapshot-test and to evolve without breaking
+ * the JSON marker contract.
  *
- * The PRD §22 prompt example is intentionally short. The real prompt
+ * The reference prompt example is intentionally short. The real prompt
  * has more structure so the assistant can:
  *
  *   1. Understand the task and the safety rules (no-invention,
  *      hidden/internal handling, markdown-first, exact JSON markers).
- *   2. Apply the per-audience style rules from PRD §15.
+ *   2. Apply the per-audience style rules.
  *   3. Apply the per-format rules (GitHub Release, Keep a Changelog,
  *      Slack, JSON).
  *   4. Consume the structured context emitted by
  *      {@link buildReleaseContext}.
  *   5. Return markdown followed by a JSON marker block matching the
- *      schema in PRD §22.
+ *      shared marker schema.
  *
  * The prompt is deterministic given the same inputs. Two runs of the
  * same release produce the same prompt text, which is the property the
@@ -99,7 +99,7 @@ const SECTION_RULES = [
   "- Preserve the `version` and `suggestedBump` values from the context.",
 ].join("\n");
 
-/** Build the per-audience style section from the PRD §15 rules. */
+/** Build the per-audience style section. */
 function SECTION_AUDIENCE(audience: Audience): string {
   const rules = AUDIENCE_RULES[audience];
   return [
@@ -168,7 +168,7 @@ function buildMarkerBlock(): string {
   return `${DEFAULT_OPEN_MARKER}\n${JSON.stringify(example, null, 2)}\n${DEFAULT_CLOSE_MARKER}`;
 }
 
-/** Per-audience style rules. Sourced from PRD §15. */
+/** Per-audience style rules. */
 const AUDIENCE_RULES: Record<Audience, readonly string[]> = {
   developer: [
     "Include scope/module names when present (e.g. `feat(api): add login`).",
@@ -196,7 +196,7 @@ const AUDIENCE_RULES: Record<Audience, readonly string[]> = {
   ],
 };
 
-/** Per-format style rules. Sourced from PRD §15/§22. */
+/** Per-format style rules. */
 const FORMAT_RULES: Record<OutputFormat, readonly string[]> = {
   markdown: [
     "Use ATX headings (`#`, `##`). One `#` for the version title, `##` for sections.",

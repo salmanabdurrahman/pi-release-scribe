@@ -1,7 +1,7 @@
 /**
  * Changelog parser and updater for release-scribe.
  *
- * Fase 9.1 introduces the core changelog manipulation utilities:
+ * Core changelog manipulation utilities:
  *
  *   1. Detect an existing `CHANGELOG.md` (or configured path).
  *   2. Detect "Keep a Changelog" style headings.
@@ -9,9 +9,9 @@
  *   4. Avoid duplicate version headings (idempotent insertion).
  *   5. Support a configured changelog path.
  *
- * Fase 9.2 adds dry-run patch preview via the importers in
- * `src/commands/changelog.ts`; this module stays pure and side-effect
- * free for testability.
+ * Dry-run patch preview is exposed via {@link buildChangelogDiff} for
+ * callers that need to render a preview without writing; this module
+ * stays pure and side-effect free for testability.
  *
  * Changelog format detection
  * ---------------------------
@@ -356,7 +356,7 @@ export function formatDate(date: Date): string {
 }
 
 // ---------------------------------------------------------------------------
-// Diff preview helpers (fase 9.2)
+// Diff preview helpers
 // ---------------------------------------------------------------------------
 
 /** Options for {@link buildChangelogDiff}. */

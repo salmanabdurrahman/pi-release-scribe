@@ -1,10 +1,10 @@
 /**
  * Working tree state helpers for release-scribe status reporting.
  *
- * Fase 2.3 introduced the clean/dirty check used by the status command.
- * Fase 4.3 extends the module with shallow-clone detection and an
- * actionable GitHub Actions hint so release flows can explain why
- * `git log <from>..<to>` or `git describe` failed in CI.
+ * The clean/dirty check is used by the status command. Shallow-clone
+ * detection and an actionable GitHub Actions hint are also exposed so
+ * release flows can explain why `git log <from>..<to>` or `git describe`
+ * failed in CI.
  *
  * All subprocess invocations use fixed argv arrays and never shell
  * interpolation. The helpers return `undefined` for non-git directories
@@ -125,8 +125,8 @@ function readShallowDepth(cwd: string): number | undefined {
 
 function buildShallowHint(depth: number | undefined): string {
   const depthSuffix = depth !== undefined ? ` (current depth: ${depth})` : "";
-  // PRD §24 requires the CI hint to mention fetch-depth: 0 explicitly so
-  // maintainers can grep for it in their workflow files.
+  // The CI hint mentions `fetch-depth: 0` explicitly so maintainers can
+  // grep for it in their workflow files.
   return (
     "shallow clone: history is incomplete; release-scribe cannot resolve " +
     "the full commit range or fall back to git describe. For GitHub " +

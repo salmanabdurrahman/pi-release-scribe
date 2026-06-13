@@ -1,11 +1,11 @@
 /**
  * Release notes renderer for release-scribe.
  *
- * Fase 6.2 turns a list of `ClassifiedChange` plus a {@link Template} into
- * the PRD §13 `ReleaseDraft` shape: a structured payload (sections,
+ * Turns a list of `ClassifiedChange` plus a {@link Template} into the
+ * canonical `ReleaseDraft` shape: a structured payload (sections,
  * breaking changes, migration notes, contributors, markdown) that the
- * draft command (fase 7.1) and the assistant panel (fase 7.3) can show
- * without re-running git.
+ * draft command and the assistant panel can show without re-running
+ * git.
  *
  * The renderer is pure and side-effect free. It does not read config
  * directly — the caller passes the relevant `RsConfig` fields through

@@ -1,16 +1,16 @@
 /**
  * In-memory + file-backed draft storage for release-scribe.
  *
- * Fase 7.1 stores draft metadata in extension session state so the panel
- * (fase 7.3) can show the latest draft without re-queuing the prompt. Fase
- * 7.4 writes `.pi/release-scribe/latest-draft.md` and
- * `.pi/release-scribe/latest-draft.json` as local artifacts when the user
- * or config allows.
+ * Stores draft metadata in extension session state so the panel can
+ * show the latest draft without re-queuing the prompt. Local draft
+ * files (`.pi/release-scribe/latest-draft.md` and
+ * `.pi/release-scribe/latest-draft.json`) are written only when the
+ * user or config allows.
  *
- * The store is intentionally simple: a single module-level variable holds
- * the latest draft state. The `message_end` hook (fase 7.2) updates it,
- * the panel reads it, and the changelog / publish commands (fase 9, 11)
- * read it when they need the most recent release notes.
+ * The store is intentionally simple: a single module-level variable
+ * holds the latest draft state. The `message_end` hook updates it, the
+ * panel reads it, and the changelog / publish commands read it when
+ * they need the most recent release notes.
  *
  * No secrets, tokens, or raw diffs are stored. The structured JSON payload
  * is bounded to the same size limits as the release context builder.
@@ -123,7 +123,7 @@ export function clearLatestQueuedRequest(): void {
 }
 
 // ---------------------------------------------------------------------------
-// Local file helpers (fase 7.4)
+// Local file helpers
 // ---------------------------------------------------------------------------
 
 /** Path to the repo-local draft directory. */

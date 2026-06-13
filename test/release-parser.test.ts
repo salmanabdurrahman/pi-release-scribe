@@ -1,10 +1,10 @@
 /**
  * Tests for the Conventional Commit parser.
  *
- * Fase 5.2 covers the deterministic header parser, the BREAKING CHANGE
- * footer detector, and the known-types helper. The parser is the single
- * source of truth for "is this commit conventional?" so the classifier
- * and the renderer never have to re-parse the subject.
+ * Covers the deterministic header parser, the BREAKING CHANGE
+ * footer detector, and the known-types helper. The parser is the
+ * single source of truth for "is this commit conventional?" so the
+ * classifier and the renderer never have to re-parse the subject.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -197,7 +197,7 @@ describe("isKnownConventionalType", () => {
 });
 
 describe("KNOWN_CONVENTIONAL_TYPES", () => {
-  test("matches PRD §14 mapping table", () => {
+  test("matches the conventional-commits mapping table", () => {
     const expected = new Set([
       "feat",
       "fix",

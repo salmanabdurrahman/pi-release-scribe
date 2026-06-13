@@ -1,6 +1,6 @@
 /**
  * Status command tests cover the `/release-scribe-status` command handler and
- * the structured `buildReleaseScribeStatus` helper for the fase 2.3
+ * the structured `buildReleaseScribeStatus` helper for the status
  * health-check surface.
  */
 

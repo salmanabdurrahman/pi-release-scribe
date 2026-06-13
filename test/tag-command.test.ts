@@ -1,5 +1,5 @@
 /**
- * Tests for the `/release-scribe-tag` command (Fase 10).
+ * Tests for the `/release-scribe-tag` command.
  *
  * Covers tag validation, local/remote tag existence, working tree safety,
  * annotated tag creation, and optional push. All git operations run

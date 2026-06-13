@@ -1,6 +1,6 @@
 /**
  * Diff summary tests cover the bounded `git diff --name-status` and
- * `--stat` parsers used by the release range flow in fase 4.4.
+ * `--stat` parsers used by the release range flow.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";

@@ -1,5 +1,5 @@
 /**
- * Tests for the `/release-scribe-changelog` command (Fase 9.3).
+ * Tests for the `/release-scribe-changelog` command.
  *
  * Coverage:
  *   - Command registration

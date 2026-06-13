@@ -1,6 +1,6 @@
 /**
  * Release panel tests cover the `/release-scribe-panel` command for
- * displaying the latest draft (fase 7.3).
+ * displaying the latest draft.
  *
  * Tests verify:
  *   - Command registration.

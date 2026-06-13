@@ -1,10 +1,10 @@
 /**
  * `/release-scribe-panel` command and UI helpers for release-scribe.
  *
- * Fase 7.3 provides the panel command that inspects the latest draft
- * captured by the `message_end` hook (fase 7.2) and displays it through
- * the host UI's `editor` hook when available, or as plain text when the
- * host has no UI.
+ * Provides the panel command that inspects the latest draft captured
+ * by the `message_end` hook and displays it through the host UI's
+ * `editor` hook when available, or as plain text when the host has no
+ * UI.
  *
  * Behaviour:
  * - When a latest draft exists (from the in-memory store or local files),

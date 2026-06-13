@@ -1,13 +1,13 @@
 /**
  * Fallback commit classifier for release-scribe.
  *
- * Fase 5.3 turns a parsed commit (Conventional Commit or free-form text)
- * into a `ClassifiedChange` with a category, audience, confidence, and
+ * Turns a parsed commit (Conventional Commit or free-form text) into
+ * a `ClassifiedChange` with a category, audience, confidence, and
  * reason. The classifier combines three signals in priority order:
  *
  *   1. Breaking-change flag → category "breaking" wins over anything else.
  *   2. Conventional Commit type (when the parser recognized the header).
- *   3. Keyword fallback heuristic (PRD §14 "Fallback heuristic" list).
+ *   3. Keyword fallback heuristic (the keyword fallback list).
  *
  * Audience assignment follows the project's safety stance: changes
  * whose category is in `hideCategories` (e.g. `tests` by default) get

@@ -1,7 +1,7 @@
 /**
  * Tests for the semver version suggester.
  *
- * Fase 5.4 covers:
+ * Covers:
  *   - parseSemver with and without prefix, prerelease, and build metadata
  *   - bumpVersion for major/minor/patch/none with prerelease clearing
  *   - suggestBump precedence: breaking > features > patch > none

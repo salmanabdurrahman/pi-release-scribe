@@ -1,6 +1,6 @@
 /**
  * Commit collection tests cover the bounded `git log <from>..<to>` parser
- * used by the release range flow in fase 4.2.
+ * used by the release range flow.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -225,7 +225,7 @@ describe("parser helpers", () => {
 });
 
 describe("default ceilings", () => {
-  test("match PRD output budgets", () => {
+  test("match the default output budgets", () => {
     expect(DEFAULT_MAX_COMMITS).toBe(500);
     expect(DEFAULT_MAX_BODY_CHARS).toBe(2_000);
   });

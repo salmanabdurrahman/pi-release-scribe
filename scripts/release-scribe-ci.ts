@@ -2,7 +2,7 @@
 /**
  * CI/CD entrypoint for release-scribe.
  *
- * Fase 12.2 implements a headless CI script that:
+ * Headless CI script that:
  *
  *   1. Parses CLI flags (--tag, --from, --to, --audience, --format, --draft,
  *      --publish, --yes, --no-draft-files, --no-github).

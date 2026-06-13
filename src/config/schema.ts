@@ -1,9 +1,9 @@
 /**
  * Schema and default config for release-scribe.
  *
- * Fase 2.2 establishes the canonical config shape and validation rules. The
- * loader (`src/config/load.ts`) merges user-provided values with defaults and
- * rejects invalid types with actionable error messages.
+ * Establishes the canonical config shape and validation rules. The
+ * loader (`src/config/load.ts`) merges user-provided values with defaults
+ * and rejects invalid types with actionable error messages.
  */
 
 /** Audience templates supported by the release notes renderer. */

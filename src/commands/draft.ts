@@ -3,7 +3,7 @@
  * the Git commit range since the latest tag (or an explicit `--from` / `--to`
  * range) and queues it as a user message for the assistant to render.
  *
- * Fase 7.1 implements the full draft pipeline:
+ * The full draft pipeline:
  *   1. Parse command args (--from, --to, --audience, --format, --json).
  *   2. Detect repo identity and config.
  *   3. Resolve the commit range (latest tag → HEAD, or explicit refs).
@@ -12,7 +12,7 @@
  *   6. Suggest the next semver version.
  *   7. Build bounded release context and LLM prompt.
  *   8. Queue prompt via `sendUserMessage` (or print when `--json`).
- *   9. Store draft metadata for the panel (fase 7.3).
+ *   9. Store draft metadata for the panel.
  *
  * The command is safe in non-UI / headless mode: when `hasUI` is false and
  * `--json` is not set, it prints the context payload to stdout via notify
@@ -255,8 +255,8 @@ export function registerDraftCommand(pi: DraftCommandHost): void {
         return;
       }
 
-      // 12. Store draft metadata for panel (fase 7.3).
-      // The markdown and structured data arrive via message_end hook (7.2).
+      // Store draft metadata for the panel.
+      // The markdown and structured data arrive via message_end hook.
       // Here we store only the request metadata so the panel can show
       // "Draft queued" state before the assistant responds.
       setLatestQueuedRequest({

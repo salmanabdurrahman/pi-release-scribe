@@ -1,10 +1,10 @@
 /**
  * Tests for the release model types and conversion helpers.
  *
- * Fase 5.1 defines the PRD §13 data model and the `toReleaseCommit`
- * helper that lifts a raw `GitCommit` into the enriched shape. These
- * tests pin the contract so downstream modules (classifier, renderer,
- * tools) can rely on the fields and the conversion semantics.
+ * Defines the canonical data model and the `toReleaseCommit` helper
+ * that lifts a raw `GitCommit` into the enriched shape. These tests
+ * pin the contract so downstream modules (classifier, renderer, tools)
+ * can rely on the fields and the conversion semantics.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -133,7 +133,7 @@ describe("emptyReleaseDraft", () => {
 });
 
 describe("model type contracts", () => {
-  test("ClassifiedChange shape matches PRD §13", () => {
+  test("ClassifiedChange shape matches the release data model", () => {
     const change: ClassifiedChange = {
       commit: toReleaseCommit(sampleGitCommit(), { breaking: false }),
       category: "features",
@@ -158,7 +158,7 @@ describe("model type contracts", () => {
     expect(section.items[0]?.commits).toEqual(["1234567"]);
   });
 
-  test("PublishResult shape matches PRD §13", () => {
+  test("PublishResult shape matches the release data model", () => {
     const result: PublishResult = {
       provider: "github",
       owner: "octocat",
